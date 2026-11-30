@@ -236,7 +236,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   <div class="card" id="photoTop" style="padding:8px 12px">
     <div class="row" style="flex-wrap:nowrap"><span class="muted" style="white-space:nowrap">다음 사진</span><b style="font-size:24px;font-weight:800;color:var(--acc)" id="pNext">-</b>
       <span class="muted" id="pCtx" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-      <input id="pNote" placeholder="일반 사진 비고 (선택, 예: A1 전경)" autocomplete="off" style="flex:0 1 300px;min-width:140px"></div>
+</div>
   </div>
   <div class="row" style="margin-bottom:10px">
     <span class="navbk"><button class="btn" id="pBack" title="상위 단계">←</button></span><div class="crumb" id="listCrumb"></div>
@@ -291,7 +291,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
     <div class="lbl" style="margin-top:0">사용 기록 (앱 개선용)</div>
     <div class="muted">손상 그리는 순서·시간, 바로잡기(글씨↔균열, 되돌리기 등), 기능 사용을 이 기기에만 기록. 사진·망도 그림·위치는 남기지 않음. 저장 위치: 다운로드/인스펙맵/_사용기록</div>
     <div class="sw"><div>사용 기록 모으기</div><input type="checkbox" id="s-ulog"></div>
-    <div class="sw"><div>기기 이름 <b id="ul-dev"></b><div class="muted" id="ul-info"></div></div><button class="btn" onclick="ulRename()">이름 바꾸기</button></div>
+    <div class="sw"><div>기록 현황<div class="muted" id="ul-info"></div></div><b id="ul-dev" class="muted" style="font-weight:400;font-size:13px"></b></div>
     <div class="sw"><div>기록 파일 보내기<div class="muted">모은 기록 파일을 NAS 보낼 폴더/_사용기록 으로</div></div><button class="btn" id="ul-nas" onclick="ulSendNas()">NAS로 보내기</button><button class="btn" id="ul-dl" onclick="ulDownload()">파일 받기</button></div>
   </div>
   <details class="card" id="advCard">
@@ -341,6 +341,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   <div class="acts">
     <button class="btn bad" id="mr-del">삭제</button>
     <button class="btn" id="mr-reshoot">재촬영</button>
+    <button class="btn" id="mr-map">망도에서 보기</button>
     <span style="flex:1"></span>
     <button class="btn" onclick="closeModal('m-rec')">닫기</button>
     <button class="btn pri" id="mr-save">저장</button>
@@ -397,14 +398,14 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   <div class="acts"><button class="btn pri" id="ins-ok">확인</button></div>
 </div></div>
 
-<div class="pv" id="pv"><div class="pv-top"><b id="pv-cap"></b><button class="btn" id="pv-edit">기록 수정</button><button class="btn" id="pv-x">✕ 닫기</button></div>
+<div class="pv" id="pv"><div class="pv-top"><b id="pv-cap"></b><button class="btn" id="pv-map">망도에서 보기</button><button class="btn" id="pv-edit">기록 수정</button><button class="btn" id="pv-x">✕ 닫기</button></div>
   <div class="pv-img" id="pv-box"><img id="pv-img" alt=""></div>
   <button class="pv-nav" id="pv-prev" style="left:8px">‹</button><button class="pv-nav" id="pv-next" style="right:8px">›</button></div>
 <div class="toast" id="toast"></div>
 
 <script>
 'use strict';
-const VERSION = '1.39.0';
+const VERSION = '1.39.1';
 const NATIVE = !!(window.Android && window.Android.begin);
 const $ = s => document.querySelector(s);
 const TYPES = ['금회','기존','변경','보수','삭제','일반'];
@@ -530,7 +531,7 @@ function shoot(ctx,mode){if(!curSess())return;ulog('shoot',{id:ctx&&ctx.markId||
   if(NATIVE&&mode==='app'&&Android.openCamera){Android.openCamera(JSON.stringify({startNo:curSess().nextPhoto,digits:settings.digits,info:camInfo(ctx)}));}
   else{$('#cam').value='';$('#cam').click();}}
 const formCtx=()=>{const s=curSess(),k=curD?drawingKey(curD):null,here=curD&&s&&k.site===s.site&&k.fac===s.facility;
-  return Object.assign({type:'일반',note:($('#pNote').value||'').trim()},here?{did:curD.id,dname:curD.name,page:curPage+1,dno:dnoOf(wordCache[curDid+':'+curPage]||[]),shape:'일반'}:{});};
+  return Object.assign({type:'일반',note:''},here?{did:curD.id,dname:curD.name,page:curPage+1,dno:dnoOf(wordCache[curDid+':'+curPage]||[]),shape:'일반'}:{});};
 $('#shutter').onclick=()=>shoot(formCtx());
 $('#shutter2').onclick=()=>shoot(formCtx(),settings.camMode==='app'?'sys':'app');
 $('#cam').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const ctx=camCtx||formCtx();
@@ -586,7 +587,7 @@ async function ulSendNas(){if(!nasOk()||!nasCfg().url){toast('설정에서 NAS�
   toast(err&&!ok?`보내기 실패: ${err}`:`사용 기록 ${ok}일치 NAS로 보냄 (보낼 폴더/_사용기록)`,3000);}
 function ulDownload(){const days=ulDays();if(!days.length)return toast('기록 없음');const txt=days.map(d=>LS.get('ulog.'+d,[]).map(x=>JSON.stringify(x)).join('\n')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=`사용기록_${devId()}.jsonl`;a.click();}
-function renderUlog(){const c=$('#ulCard');if(!c)return;$('#s-ulog').checked=ULOG_ON();$('#ul-dev').textContent=devId();const td=LS.get('ulog.'+ulDay(Date.now()),[]).length;
+function renderUlog(){const c=$('#ulCard');if(!c)return;$('#s-ulog').checked=ULOG_ON();$('#ul-dev').textContent='기기 구분 '+devId();const td=LS.get('ulog.'+ulDay(Date.now()),[]).length;
   $('#ul-info').textContent=`오늘 ${td}건 · 태블릿에 ${ulDays().length}일치`;$('#ul-nas').style.display=nasOk()&&nasCfg().url?'':'none';$('#ul-dl').style.display=NATIVE?'none':'';}
 async function nativeWrite(dir,name,blob,mime){
   const id=Android.begin(dir,name,mime);if(!id||id.startsWith('ERR'))throw new Error(id||'저장 실패');
@@ -806,7 +807,8 @@ const davWait={};window.onDav=(id,res)=>{const f=davWait[id];delete davWait[id];
 const davCall=(fn,...a)=>new Promise(res=>{const id='dv'+uid();davWait[id]=res;try{Android[fn](id,...a);}catch(e){delete davWait[id];res('ERR:'+e.message);}setTimeout(()=>{if(davWait[id]){delete davWait[id];res('ERR:응답 없음');}},240000);});
 const nasOk=()=>(NATIVE||window.__nasTest)&&!!(window.Android&&Android.davUpload);
 function nasCfg(){try{return JSON.parse(Android.davGetConfig()||'{}');}catch(_){return {};}}
-let nasBusy=false,nasTimer=null;
+let nasBusy=false,nasTimer=null,nasProg=null;
+function nasShowProg(){if(!nasProg)return;const t=`NAS 보내는 중 ${nasProg.ok}/${nasProg.n}`;const b=$('#nasBtn');if(b)b.textContent=t;const pe=$('#nas-pend');if(pe)pe.textContent=`${nasProg.n-nasProg.ok}`;}
 async function nasPending(){return (await dbAll('records')).filter(r=>!r.nas&&r.file&&sessions.some(x=>x.id===r.sid));}
 async function renderNas(){const card=$('#nasCard');if(!nasOk()){card.style.display='none';$('#nasBtn').style.display='none';return;}
   const c=nasCfg();$('#nas-url').value=c.url||'';$('#nas-folder').value=c.folder||'';$('#nas-folder-t').textContent=c.folder?'NAS › '+c.folder.split('/').filter(Boolean).join(' › '):'아직 안 고름';$('#nas-user').value=c.user||'';$('#nas-pass').value='';
@@ -841,16 +843,18 @@ async function nasSaveTest(){if(!nasOk())return toast('앱에서만 됩니다');
   msg.textContent='연결 확인 중…';msg.style.color='';const r=await davCall('davTest');
   if(r==='OK'){msg.textContent='✓ 연결됨';msg.style.color='#079455';}else{msg.textContent=r.replace(/^ERR:/,'');msg.style.color='#d92d20';}renderNas();}
 /* manual: 버튼(와이파이 아니면 물어봄) / 자동: 설정 켜짐 + 와이파이일 때만 */
-async function nasSend(manual){if(!nasOk()){if(manual)toast('앱에서만 됩니다');return;}if(nasBusy){if(manual)toast('보내는 중입니다');return;}
+async function nasSend(manual){try{await nasSend0(manual);}catch(e){nasBusy=false;nasProg=null;toast('NAS 보내기 오류: '+(e&&e.message||e),4000);renderNas();}}
+async function nasSend0(manual){if(!nasOk()){if(manual)toast('앱에서만 됩니다');return;}if(nasBusy){if(manual)toast(nasProg?`NAS로 보내는 중입니다 (${nasProg.ok}/${nasProg.n})`:'보내는 중입니다',1800);return;}
   const c=nasCfg();if(!c.url){if(manual){toast('설정에서 NAS 주소·계정을 먼저 넣으세요',2500);show('set');}return;}
   if(!manual&&!(settings.nasAuto&&Android.isWifi()))return;
   if(manual&&!Android.isWifi()&&!await confirmBox('와이파이에 연결되어 있지 않습니다.\n모바일 데이터로 보낼까요?','보내기'))return;
   const list=(await nasPending()).sort((a,b)=>a.no-b.no);if(!list.length){if(manual)toast('보낼 사진이 없습니다 (모두 보냄)',1800);return;}
-  nasBusy=true;let ok=0,err='';
+  nasBusy=true;let ok=0,err='';nasProg={ok:0,n:list.length};nasShowProg();if(manual)toast(`NAS로 사진 ${list.length}장 보내기 시작`,1500);
   try{for(const r of list){const s=sessions.find(x=>x.id===r.sid);const res=await davCall('davUpload',sessDir(s)+'/사진',r.file);
-      if(res==='OK'){const cur=await dbGet('records',r.id);if(cur){cur.nas=Date.now();await dbPut('records',cur);}ok++;if(manual||ok%5===0)toast(`NAS로 보내는 중 ${ok}/${list.length}`,1500);}
+      if(res==='OK'){const cur=await dbGet('records',r.id);if(cur){cur.nas=Date.now();await dbPut('records',cur);}ok++;nasProg.ok=ok;nasShowProg();}
       else{err=res.replace(/^ERR:/,'');if(!/파일 없음/.test(err))break;}}}
-  finally{nasBusy=false;}
+  catch(e){err=String(e&&e.message||e);}
+  finally{nasBusy=false;nasProg=null;}
   if(ok){settings.nasLast=`${nowStr()} · ${ok}장`;LS.set('settings',settings);}
   if(err)toast(`NAS 보내기 ${ok}장 완료, 중단: ${err}`,5000);else if(ok)toast(`NAS로 사진 ${ok}장 보냄`,2200);
   renderNas();}
@@ -1988,6 +1992,21 @@ let pvZ={s:1,x:0,y:0};
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);})();
 $('#pv-x').onclick=pvClose;$('#pv-prev').onclick=()=>{if(pvI>0){pvI--;pvShow();}};$('#pv-next').onclick=()=>{if(pvI<pvList.length-1){pvI++;pvShow();}};
 $('#pv-edit').onclick=()=>{const r=pvList[pvI];pvClose();if(r)openRec(r.id);};
+/* v1.39: 사진 → 그 사진의 망도·페이지로 이동, 연결된 손상 선택·가운데로 */
+async function goMapRec(r){if(!r)return;if(!r.did){toast('망도와 연결되지 않은 사진입니다',1800);return;}
+  const d=await dbGet('drawings',r.did);if(!d){toast('이 사진의 망도가 앱에 없습니다(삭제됨)',2000);return;}
+  const ms=await byIndex('marks','did',r.did);const m=r.markId?ms.find(x=>x.id===r.markId):null;
+  let pg=m&&m.page>=0?m.page:-1;
+  if(pg<0&&r.pno){pg=(d.pages||[]).findIndex((p,i)=>String(p.no||i+1)===String(r.pno));}
+  if(pg<0&&r.page)pg=Math.min((d.pages||[]).length-1,Math.max(0,(+r.page||1)-1));
+  if(m&&m.page===-1){toast('숨긴 페이지의 손상입니다 – 페이지를 되살린 뒤 보세요',2200);pg=0;}
+  ulog('goMap',{rid:r.id,mk:!!m});show('map');await openDrawing(r.did,Math.max(0,pg));
+  if(m&&m.page>=0)setTimeout(()=>{const mm=marks.find(x=>x.id===m.id);if(!mm||curPage!==mm.page)return;const p=curD.pages[curPage];
+    const P=(mm.pts||[]).map(t=>[t[0]*p.w,t[1]*p.h]);if(!P.length)return;const cx=P.reduce((a,t)=>a+t[0],0)/P.length,cy=P.reduce((a,t)=>a+t[1],0)/P.length;
+    const W=$('#mapWrap')?$('#mapWrap').clientWidth:innerWidth,H=$('#mapWrap')?$('#mapWrap').clientHeight:innerHeight;mv.tx=W/2-cx*mv.s;mv.ty=H/2-cy*mv.s;applyView();
+    selMark=mm;drawMarks();toast(`${mm.dmg?'#'+mm.dmg+' ':''}${mm.content||''} 위치`,1500);},450);}
+$('#pv-map').onclick=()=>{const r=pvList[pvI];pvClose();goMapRec(r);};
+$('#mr-map').onclick=()=>{const r=editRec;closeModal('m-rec');goMapRec(r);};
 /* 인식 안 된 기존 손상 번호: ① 도형 근처에 인쇄된 숫자 후보 버튼 ② 없으면 번호 손글씨 */
 function makeExistNum(m,q){const box=document.createElement('div');box.className='qpad';
   box.innerHTML=`<div class="qpad-h">기존 손상 번호 <span class="muted">${m.dmg?'현재 #'+esc(m.dmg):'근처 인쇄 번호를 누르거나 손글씨로 쓰세요'}</span></div><div class="qrow nums" style="border-top:0"></div>
@@ -2121,7 +2140,7 @@ async function newMark(shape,pts,q,type,opt){const s=curSess(),d=curD,p=d.pages[
   if(m.type==='금회'&&!m.dmg){m.dmg=String(await nextDmgFor(d,curPage));m.autoDmg=true;}
   if(!m.dno){const ws=await pageWords(d,curPage);m.dno=dnoOf(ws);}
   await saveMarkObj(m);pushUndo({op:'add',objs:[clone(m)]});
-  {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(t=>{x0=Math.min(x0,t[0]);y0=Math.min(y0,t[1]);x1=Math.max(x1,t[0]);y1=Math.max(y1,t[1]);});ulog('new',{id:m.id,sh:shape,ty:m.type,via:ulVia,sz:Math.round(Math.max(x1-x0,y1-y0)*(typeof view!=='undefined'&&view.s?view.s:1))});}
+  {let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(t=>{x0=Math.min(x0,t[0]);y0=Math.min(y0,t[1]);x1=Math.max(x1,t[0]);y1=Math.max(y1,t[1]);});ulog('new',{id:m.id,sh:shape,ty:m.type,via:ulVia,sz:Math.round(Math.max(x1-x0,y1-y0)*(mv&&mv.s?mv.s:1))});}
   return m;
   if(q)openMarkMenu(m,q);else{selMark=null;drawMarks();}return m;}
 async function saveMarkObj(m){const s=curSess();
