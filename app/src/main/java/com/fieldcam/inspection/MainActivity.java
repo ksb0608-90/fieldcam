@@ -99,6 +99,7 @@ public class MainActivity extends Activity {
     private static final int REQ_INAPP = 1002;
     private static final int REQ_PDF = 1003;
     private static final int REQ_PDF_TREE = 1004;
+    private static final int REQ_TXT = 1006;   /* v1.40 백업 파일 고르기 */
     private static final int PAGE_PX = 3600;   // 망도 페이지 가로 해상도(px)
     private static final String START_URL = "https://appassets.androidplatform.net/assets/index.html";
     private static final String ROOT_DIR = Environment.DIRECTORY_DOWNLOADS + "/인스펙맵";
@@ -302,6 +303,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_TXT) {   /* v1.40: 고른 백업 파일 내용 → window.onTextPicked(text) */
+            final Uri u = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            new Thread(() -> {
+                String t = "";
+                if (u != null) try (InputStream in = getContentResolver().openInputStream(u)) { t = readAll(in); } catch (Exception ignored) { }
+                callJs("window.onTextPicked && window.onTextPicked(" + JSONObject.quote(t) + ")");
+            }).start();
+            return;
+        }
         if (requestCode == REQ_INAPP && data != null && data.getBooleanExtra(CameraActivity.RESULT_SYS, false)) {
             ArrayList<String> got = data.getStringArrayListExtra(CameraActivity.RESULT_FILES);
             sysPending = got == null ? new ArrayList<>() : got;
@@ -659,6 +669,14 @@ public class MainActivity extends Activity {
     private static String relPath(String dir) {
         String d = dir == null ? "" : dir.replace("\\", "/").replaceAll("^/+|/+$", "");
         return ROOT_DIR + (d.isEmpty() ? "" : "/" + d) + "/";
+    }
+
+    private static String readAll(InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[65536];
+        int k;
+        while ((k = in.read(buf)) > 0) bo.write(buf, 0, k);
+        return new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private Uri findFile(String rel, String name) {
@@ -1045,6 +1063,57 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     callJs("window.onInkResult && window.onInkResult(" + q + ",[])");
                 }
+            });
+        }
+
+        /* ---------- v1.40 백업 읽기·화면 켜짐 ---------- */
+        /** 다운로드/인스펙맵/{dir}/{name} 글자 파일 읽기 (이 앱이 만든 파일만 보임, 없으면 "") */
+        @JavascriptInterface
+        public String readText(String dir, String name) {
+            try {
+                Uri u = findFile(relPath(dir), name);
+                if (u == null) return "";
+                try (InputStream in = getContentResolver().openInputStream(u)) { return readAll(in); }
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** 백업 파일 직접 고르기 → window.onTextPicked(text) */
+        @JavascriptInterface
+        public void pickTextFile() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*");
+                    startActivityForResult(i, REQ_TXT);
+                } catch (Exception e) {
+                    callJs("window.onTextPicked && window.onTextPicked('')");
+                }
+            });
+        }
+
+        /** NAS 보낼 폴더/{remoteDir}/{name} 글자 파일 받기 → window.onDav(id,'OK:'+내용 | 'NONE' | 'ERR:…') */
+        @JavascriptInterface
+        public void davGetText(final String reqId, final String remoteDir, final String name) {
+            final String q = JSONObject.quote(reqId);
+            davExec.execute(() -> {
+                String res;
+                try {
+                    HttpUrl u = davUrl(remoteDir + "/" + name, -1);
+                    if (u == null) throw new Exception("주소 형식 확인");
+                    try (Response r = httpc().newCall(davReq(u).get().build()).execute()) {
+                        if (r.code() == 404) res = "NONE";
+                        else if (!r.isSuccessful()) res = davErr(r);
+                        else res = "OK:" + (r.body() != null ? r.body().string() : "");
+                    }
+                } catch (java.net.UnknownHostException e) {
+                    res = "ERR:NAS 주소를 찾을 수 없음(인터넷·주소 확인)";
+                } catch (Exception e) {
+                    res = "ERR:" + e.getMessage();
+                }
+                callJs("window.onDav && window.onDav(" + q + "," + JSONObject.quote(res) + ")");
             });
         }
 

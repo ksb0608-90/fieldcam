@@ -57,7 +57,7 @@ tr.click{cursor:pointer}
 .empty{padding:40px 10px;text-align:center;color:var(--sub)}
 .sw{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;gap:10px}
 .sw:last-child{border-bottom:0}
-.sw input[type=checkbox]{width:32px;height:32px}
+.sw input[type=checkbox]{width:44px;height:44px;flex:0 0 44px}
 .fld{display:flex;flex-direction:column;gap:4px}
 .fld span{font-size:14px;color:var(--sub)}
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -82,6 +82,7 @@ nav{height:calc(var(--nh) + env(safe-area-inset-bottom))}
 #mapStage img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
 #mapSvg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #mapSvg text{font-size:calc(var(--fs,15) * 1px);font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:calc(var(--fs,15) * .25px);stroke-linejoin:round}
+#mapSide .sacts{display:flex;gap:6px;margin:4px 0 8px}#mapSide .sacts .btn{flex:1;min-height:40px;font-size:14px;padding:4px 4px;white-space:nowrap}
 #mapSvg circle.pt{r:calc(var(--fs,15) * .5px)}
 .mapempty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--sub);text-align:center;padding:20px}
 .shutter2{position:fixed;right:30px;bottom:190px;z-index:7;width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:#475467;color:#fff;font-size:13px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.3);line-height:1.2}
@@ -133,7 +134,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 .side .sp{border:2px solid transparent;border-radius:8px;padding:3px;margin-bottom:6px;cursor:pointer;background:#fff}
 .side .sp.on{border-color:var(--acc)}
 .side .sp img{width:100%;display:block;border-radius:4px;min-height:60px;background:#e4e7ec}
-.side .sp span{display:block;font-size:13px;color:var(--sub);padding:2px 2px 0}
+.side .sp span{display:block;font-size:14px;color:var(--sub);padding:2px 2px 0}
 .side .sp span b{color:#e11d48}
 .side .sp img{-webkit-user-drag:none}.side .sp{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .side .sp.lift{border-color:var(--pri);box-shadow:0 4px 14px rgba(0,0,0,.25);transform:scale(.97)}
@@ -215,7 +216,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
       <button class="pw" data-w="3" title="굵게"><i style="width:13px;height:13px"></i></button>
       <button class="btn tbtn" id="hlBtn">형광펜</button>
       <button class="btn tbtn" id="eraseBtn">지우개</button>
-      <button class="btn" onclick="undo()" title="되돌리기">↶</button>
+      <button class="btn" onclick="undo()" title="되돌리기">↶</button><button class="btn" id="redoBtn" onclick="redo()" title="다시 실행" disabled>↷</button>
       <button class="btn" id="tblBtn" onclick="tableNew()" title="받침 연단·이동량 표 넣기">연단/이동량</button>
     </div>
     <span class="sep"></span>
@@ -291,14 +292,14 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
     <div class="lbl" style="margin-top:0">사용 기록 (앱 개선용)</div>
     <div class="muted">손상 그리는 순서·시간, 바로잡기(글씨↔균열, 되돌리기 등), 기능 사용을 이 기기에만 기록. 사진·망도 그림·위치는 남기지 않음. 저장 위치: 다운로드/인스펙맵/_사용기록</div>
     <div class="sw"><div>사용 기록 모으기</div><input type="checkbox" id="s-ulog"></div>
-    <div class="sw"><div>기록 현황<div class="muted" id="ul-info"></div></div><b id="ul-dev" class="muted" style="font-weight:400;font-size:13px"></b></div>
+    <div class="sw"><div>기록 현황<div class="muted" id="ul-info"></div></div><b id="ul-dev" class="muted" style="font-weight:400;font-size:14px"></b></div>
     <div class="sw"><div>기록 파일 보내기<div class="muted">모은 기록 파일을 NAS 보낼 폴더/_사용기록 으로</div></div><button class="btn" id="ul-nas" onclick="ulSendNas()">NAS로 보내기</button><button class="btn" id="ul-dl" onclick="ulDownload()">파일 받기</button></div>
   </div>
   <details class="card" id="advCard">
     <summary class="lbl" style="margin:0;cursor:pointer;min-height:32px;display:flex;align-items:center">고급 · 확인용 (평소엔 건드리지 않음)</summary>
     <div class="sw"><div>펜으로만 그리기<div class="muted">켜면 펜=그리기, 손가락=이동·확대·페이지 넘김 (자동: 펜을 한 번 쓰면 켜짐)</div></div><select id="s-pen"><option value="auto">자동</option><option value="on">켜기</option><option value="off">끄기</option></select></div>
     <div class="sw"><div>인식 문제 신고용 파일 저장<div class="muted">열려 있는 망도 페이지의 글자 정보를 다운로드/인스펙맵/진단 폴더에 저장 → PC로 옮겨 Claude에게 전달</div></div><button class="btn" onclick="saveDiag()">저장</button></div>
-    <div class="sw"><div>망도 글자 위치 표시 (확인용)<div class="muted">기존 손상 자동 인식이 어긋날 때 확인: 망도의 글자 위치를 파란 상자로 표시</div></div><input type="checkbox" id="s-words"></div>
+    <input type="checkbox" id="s-words" hidden>
   </details>
   <div class="card">
     <div class="lbl" style="margin-top:0">저장 위치 · 앱 정보</div>
@@ -377,6 +378,17 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 <div class="updbar" id="updBar"><span class="t" id="upd-txt"></span><button class="btn" onclick="startUpd()" style="background:#fff;color:#027a48">업데이트</button><button class="btn" onclick="$('#updBar').classList.remove('on')" style="background:transparent;color:#fff">나중에</button></div>
 
 <!-- 입력창 -->
+<div class="modal" id="m-xp"><div class="box" style="max-width:520px">
+  <h3>손상 표시된 망도 PDF로 내보내기</h3><div id="xp-info" class="muted" style="margin-bottom:10px"></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><button class="btn" id="xp-cur">지금 페이지만</button><button class="btn pri" id="xp-dmg">손상 있는 페이지만</button><button class="btn" id="xp-all">전체</button></div>
+  <div class="muted" style="margin-top:8px">저장 위치: 다운로드/인스펙맵/현장/시설물</div>
+  <div class="acts"><button class="btn" onclick="closeModal('m-xp')">닫기</button></div>
+</div></div>
+<div class="modal" id="m-bk"><div class="box" style="max-width:520px">
+  <h3>손상 표시 백업 불러오기</h3><div id="bk-info" class="muted" style="margin-bottom:10px"></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><button class="btn" id="bk-nas">NAS 백업에서 (최신)</button><button class="btn" id="bk-tab">이 태블릿 백업에서</button><button class="btn" id="bk-file">백업 파일 직접 고르기</button></div>
+  <div class="acts"><button class="btn" onclick="closeModal('m-bk')">닫기</button></div>
+</div></div>
 <div class="modal" id="m-nassel"><div class="box" style="max-width:520px">
   <h3>NAS로 보낼 시설물 고르기</h3><div class="muted" style="margin-bottom:6px">안 보낸 사진이 있는 시설물만 나옴 · 보낼 폴더/현장/시설물 로 들어감</div>
   <div id="ns-list" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px"></div>
@@ -410,7 +422,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 
 <script>
 'use strict';
-const VERSION = '1.39.2';
+const VERSION = '1.40.0';
 const NATIVE = !!(window.Android && window.Android.begin);
 const $ = s => document.querySelector(s);
 const TYPES = ['금회','기존','변경','보수','삭제','일반'];
@@ -440,11 +452,15 @@ function openDB(){return new Promise((res,rej)=>{
   r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);});}
 function tx(stores,mode,fn){return new Promise((res,rej)=>{
   const t=db.transaction(stores,mode); let out;
+  if(mode==='readwrite'&&(stores.includes('marks')||stores.includes('drawings'))&&typeof bkKick==='function')bkKick();
+  if(mode==='readwrite'&&stores.includes('records')){nasPendC=null;recsC=null;}   /* v1.40 손상 표시 바뀌면 백업 예약 */
   const r=fn(t); if(r&&'onsuccess' in r) r.onsuccess=()=>{out=r.result};
-  t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('abort'));});}
+  t.oncomplete=()=>{if(mode==='readwrite'&&stores.includes('records')){nasPendC=null;recsC=null;}res(out);}; t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('abort'));});}
 const dbGet=(s,k)=>tx([s],'readonly',t=>t.objectStore(s).get(k));
 const dbAll=s=>tx([s],'readonly',t=>t.objectStore(s).getAll());
 const dbPut=(s,v,k)=>tx([s],'readwrite',t=>t.objectStore(s).put(v,k));
+/* v1.40 최적화: 사진 기록 전체는 바뀔 때만 다시 읽음(사진 탭 이동마다 썸네일까지 다시 읽지 않게) – 돌려받은 배열은 고치지 말 것 */
+var recsC=null;async function recsAll(){if(!recsC)recsC=await dbAll('records');return recsC;}
 const recsOf=sid=>tx(['records'],'readonly',t=>t.objectStore('records').index('sid').getAll(sid));
 const byIdx=(st,sid)=>tx([st],'readonly',t=>t.objectStore(st).index('sid').getAll(sid));
 const dbDel=(s,k)=>tx([s],'readwrite',t=>t.objectStore(s).delete(k));
@@ -502,7 +518,7 @@ function listUpSel(){const L=listSel;if(L.page)return {site:L.site,sid:L.sid,did
   if(L.sid){const s=sessions.find(x=>x.id===L.sid);return {site:L.site||(s&&s.site)||null,sid:null,did:null,page:null};}if(L.site)return {site:null,sid:null,did:null,page:null};return null;}
 async function listUp(){const u=listUpSel();if(!u)return;listSel=u;await renderList();}
 {const b=document.getElementById('pBack');if(b)b.onclick=()=>listUp();}
-const histM=mkHist0(async x=>{if(x.d){if(curDid!==x.d)await openDrawing(x.d);}else{if(curD){flushInk();hideQMenu();curDid=null;curD=null;LS.set('map.open',null);}curFolder=x.f;LS.set('map.folder',curFolder);await renderMap();}},[['mBack','mFwd']]);
+const histM=mkHist0(async x=>{if(x.d){if(curDid!==x.d)await openDrawing(x.d);}else{if(curD){flushInk();hideQMenu();bkFlush();curDid=null;curD=null;LS.set('map.open',null);}curFolder=x.f;LS.set('map.folder',curFolder);await renderMap();}},[['mBack','mFwd']]);
 /* 망도 탭 ← : 상위 폴더로 */
 function mkHist0(){return {i:0,push(){},go(){},ui(){}};}
 async function folderUp(){if(curD)return;const f=folders.find(x=>x.id===curFolder);if(!f)return;curFolder=f.parentId||null;LS.set('map.folder',curFolder);await renderMap();}
@@ -579,23 +595,27 @@ const ULOG_ON=()=>settings.ulog!==false;
 function devId(){let d=LS.get('devId','');if(!d){d='탭-'+Math.random().toString(16).slice(2,6).toUpperCase();LS.set('devId',d);}return d;}
 const ulDay=t=>{const d=new Date(t);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');};
 let ulBuf=[],ulTimer=null,ulDirty=new Set();
+/* v1.40 최적화: 기록은 메모리에 모았다가 5초마다 저장(매번 하루치 전체를 읽고 쓰지 않게) */
+var ulMem=null,ulSaveT=null;
+function ulArr(k){if(!ulMem||ulMem.k!==k){ulSave();ulMem={k,a:LS.get(k,[])};}return ulMem.a;}
+function ulSave(){clearTimeout(ulSaveT);ulSaveT=null;if(ulMem&&ulMem.dirty){LS.set(ulMem.k,ulMem.a);ulMem.dirty=false;}}
 function ulog(ev,o){try{if(!ULOG_ON())return;const t=Date.now();const e=Object.assign({t,ev},o||{});
     if(typeof curD!=='undefined'&&curD&&e.pg===undefined&&typeof curPage!=='undefined')e.pg=curPage;
-    const k='ulog.'+ulDay(t);const a=LS.get(k,[]);a.push(e);LS.set(k,a);ulDirty.add(k);
-    clearTimeout(ulTimer);ulTimer=setTimeout(ulFlush,a.length%20===0?100:15000);}catch(_){}}
+    const k='ulog.'+ulDay(t);const a=ulArr(k);a.push(e);ulMem.dirty=true;ulDirty.add(k);if(!ulSaveT)ulSaveT=setTimeout(ulSave,5000);
+    clearTimeout(ulTimer);ulTimer=setTimeout(ulFlush,a.length%50===0?100:20000);}catch(_){}}
 /* 하루치 전체를 파일로 다시 씀(기기 폴더). 14일 지난 날은 태블릿 메모리에서만 지움(파일은 남음) */
-async function ulFlush(){clearTimeout(ulTimer);const ks=[...ulDirty];ulDirty.clear();
+async function ulFlush(){clearTimeout(ulTimer);ulSave();const ks=[...ulDirty];ulDirty.clear();
   for(const k of ks){const a=LS.get(k,[]);if(!a.length||!NATIVE)continue;const head=JSON.stringify({ev:'head',dev:devId(),v:VERSION,day:k.slice(5),ua:navigator.userAgent.slice(0,120)});
     try{await nativeWrite('_사용기록',`${k.slice(5)}_${devId()}.jsonl`,new Blob([head+'\n'+a.map(x=>JSON.stringify(x)).join('\n')+'\n'],{type:'application/json'}),'application/json');}catch(_){ulDirty.add(k);}}
   const old=ulDay(Date.now()-14*864e5);Object.keys(localStorage).filter(k=>k.startsWith('fc.ulog.')||k.startsWith('ulog.')).forEach(k=>{const day=k.replace(/^.*ulog\./,'');if(day<old)localStorage.removeItem(k);});}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&ulDirty.size)ulFlush();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ulSave();if(ulDirty.size)ulFlush();}});
 function ulDays(){return Object.keys(localStorage).map(k=>(k.match(/ulog\.(\d{8})$/)||[])[1]).filter(Boolean).sort();}
-async function ulSendNas(){if(!nasOk()||!nasCfg().url){toast('설정에서 NAS를 먼저 연결하세요',2000);return;}await ulFlush();const days=ulDays();let ok=0,err='';
+async function ulSendNas(){ulSave();if(!nasOk()||!nasCfg().url){toast('설정에서 NAS를 먼저 연결하세요',2000);return;}await ulFlush();const days=ulDays();let ok=0,err='';
   for(const d of days){const r=await davCall('davUpload','_사용기록',`${d}_${devId()}.jsonl`);if(r==='OK')ok++;else{err=r.replace(/^ERR:/,'');if(!/파일 없음/.test(err))break;}}
   toast(err&&!ok?`보내기 실패: ${err}`:`사용 기록 ${ok}일치 NAS로 보냄 (보낼 폴더/_사용기록)`,3000);}
-function ulDownload(){const days=ulDays();if(!days.length)return toast('기록 없음');const txt=days.map(d=>LS.get('ulog.'+d,[]).map(x=>JSON.stringify(x)).join('\n')).join('\n');
+function ulDownload(){ulSave();const days=ulDays();if(!days.length)return toast('기록 없음');const txt=days.map(d=>LS.get('ulog.'+d,[]).map(x=>JSON.stringify(x)).join('\n')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=`사용기록_${devId()}.jsonl`;a.click();}
-function renderUlog(){const c=$('#ulCard');if(!c)return;$('#s-ulog').checked=ULOG_ON();$('#ul-dev').textContent='기기 구분 '+devId();const td=LS.get('ulog.'+ulDay(Date.now()),[]).length;
+function renderUlog(){const c=$('#ulCard');if(!c)return;ulSave();$('#s-ulog').checked=ULOG_ON();$('#ul-dev').textContent='기기 구분 '+devId();const td=LS.get('ulog.'+ulDay(Date.now()),[]).length;
   $('#ul-info').textContent=`오늘 ${td}건 · 태블릿에 ${ulDays().length}일치`;$('#ul-nas').style.display=nasOk()&&nasCfg().url?'':'none';$('#ul-dl').style.display=NATIVE?'none':'';}
 async function nativeWrite(dir,name,blob,mime){
   const id=Android.begin(dir,name,mime);if(!id||id.startsWith('ERR'))throw new Error(id||'저장 실패');
@@ -648,7 +668,7 @@ async function renderList(){if(typeof renderNas==='function')renderNas();await l
   $('#pNext').textContent=cs?pad(cs.nextPhoto):'-';
   $('#pCtx').textContent=cs?`${cs.site} › ${cs.facility} · `+(here?`촬영 위치: ${curD.name} ${pageNo(curD,curPage)}페이지${(()=>{const n=dnoOf(wordCache[curDid+':'+curPage]||[]);return n?' (도면 '+n+')':'';})()}`:'촬영 위치: 망도 지정 없음(일반)'):'';
   $('#shutter').style.display=view==='list'&&cs?'':'none';$('#shutter2').classList.toggle('hide',!(NATIVE&&view==='list'&&cs));
-  const f=sel.value;let all=await dbAll('records');if(f)all=all.filter(r=>r.type===f);
+  const f=sel.value;let all=await recsAll();if(f)all=all.filter(r=>r.type===f);
   const bySid=new Map();for(const r of all){if(!bySid.has(r.sid))bySid.set(r.sid,[]);bySid.get(r.sid).push(r);}
   const cnt=a=>`<span class="n">${a.length}장</span>`;
   const go=o=>{listSel=Object.assign({site:null,sid:null,did:null,page:null},o);renderList();};
@@ -779,11 +799,11 @@ function exportSess(s){if(!s){toast('조사를 먼저 선택하세요');return;}
 function exportAll(){runExport(sessions,`인스펙맵_전체_${stampName()}`);}
 
 /* ---------- 설정 ---------- */
-function renderSet(){renderNas();renderUlog();$('#s-automenu').checked=settings.autoMenu!==false;$('#s-labels').checked=settings.showLabels!==false;$('#s-words').checked=!!settings.showWords;$('#s-pen').value=settings.penMode||'auto';$('#s-insp').textContent=settings.inspector||'-';$('#ver2').textContent=VERSION+(NATIVE?' (앱)':' (웹)');renderUpd();$('#s-cam').value=settings.camMode;$('#row-cam').classList.toggle('hide',!NATIVE);$('#s-overlay').checked=settings.overlay;$('#s-dl').checked=settings.autoDl;$('#s-detail').checked=settings.detail;$('#s-digits').value=String(settings.digits);
+function renderSet(){settings.showWords=false;renderNas();renderUlog();$('#s-automenu').checked=settings.autoMenu!==false;$('#s-labels').checked=settings.showLabels!==false;$('#s-words').checked=!!settings.showWords;$('#s-pen').value=settings.penMode||'auto';$('#s-insp').textContent=settings.inspector||'-';$('#ver2').textContent=VERSION+(NATIVE?' (앱)':' (웹)');renderUpd();$('#s-cam').value=settings.camMode;$('#row-cam').classList.toggle('hide',!NATIVE);$('#s-overlay').checked=settings.overlay;$('#s-dl').checked=settings.autoDl;$('#s-detail').checked=settings.detail;$('#s-digits').value=String(settings.digits);
   loadPresetFields();
   $('#ver').textContent=VERSION+(NATIVE?' (앱)':' (웹)');
   $('#row-dl').classList.toggle('hide',NATIVE);$('#webInfo').classList.toggle('hide',NATIVE);
-  $('#nativeInfo').innerHTML=NATIVE?'사진과 촬영기록은 촬영할 때마다 <b>내 파일 &gt; 다운로드 &gt; 인스펙맵 &gt; 현장 &gt; 시설물 &gt; 조사자</b> 폴더에 바로 저장됩니다. PC에 USB로 연결해 이 폴더를 복사하면 됩니다.<br>앱을 삭제해도 이 폴더의 사진은 남지만, 앱 안의 기록 목록은 지워집니다.':'';
+  $('#nativeInfo').innerHTML=NATIVE?'사진과 촬영기록은 촬영할 때마다 <b>내 파일 &gt; 다운로드 &gt; 인스펙맵 &gt; 현장 &gt; 시설물</b> 폴더에 바로 저장됩니다(손상 표시 백업은 그 안 _백업 폴더). PC에 USB로 연결해 이 폴더를 복사하면 됩니다.<br>앱을 삭제해도 이 폴더의 사진은 남지만, 앱 안의 기록 목록은 지워집니다.':'';
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{
     $('#storeInfo').textContent=`사용 ${(e.usage/1048576).toFixed(0)}MB / 가능 ${(e.quota/1073741824).toFixed(1)}GB`;});
   const ss=[...sessions].sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));const sel=$('#s-sess');
@@ -818,8 +838,10 @@ const nasOk=()=>(NATIVE||window.__nasTest)&&!!(window.Android&&Android.davUpload
 function nasCfg(){try{return JSON.parse(Android.davGetConfig()||'{}');}catch(_){return {};}}
 let nasBusy=false,nasTimer=null,nasProg=null;
 function nasShowProg(){if(!nasProg)return;const t=`NAS 보내는 중 ${nasProg.ok}/${nasProg.n}`;const b=$('#nasBtn');if(b)b.textContent=t;const pe=$('#nas-pend');if(pe)pe.textContent=`${nasProg.n-nasProg.ok}`;}
-async function nasPending(){return (await dbAll('records')).filter(r=>!r.nas&&r.file&&sessions.some(x=>x.id===r.sid));}
-async function renderNas(){const card=$('#nasCard');if(!nasOk()){card.style.display='none';$('#nasBtn').style.display='none';return;}
+/* v1.40 최적화: 안 보낸 사진 목록은 기록이 바뀔 때만 다시 읽음(사진 탭 열 때마다 전체 기록·썸네일을 읽지 않게) */
+var nasPendC=null;
+async function nasPending(){if(!nasPendC)nasPendC=(await recsAll()).filter(r=>!r.nas&&r.file).map(r=>({id:r.id,sid:r.sid,no:r.no,file:r.file,dir:r.dir}));return nasPendC.filter(r=>sessions.some(x=>x.id===r.sid));}
+async function renderNas(){const card=$('#nasCard');if(!nasOk()){card.style.display='none';$('#nasBtn').style.display='none';$('#nasSelBtn').style.display='none';return;}
   const c=nasCfg();$('#nas-url').value=c.url||'';$('#nas-folder').value=c.folder||'';$('#nas-folder-t').textContent=c.folder?'NAS › '+c.folder.split('/').filter(Boolean).join(' › '):'아직 안 고름';$('#nas-user').value=c.user||'';$('#nas-pass').value='';
   $('#nas-pass').placeholder=c.hasPass?'저장됨 (바꿀 때만 입력)':'';$('#s-nasauto').checked=!!settings.nasAuto;
   const pend=await nasPending();const n=pend.length;$('#nas-pend').textContent=n;
@@ -860,15 +882,17 @@ async function nasSend0(manual,sids){if(!nasOk()){if(manual)toast('앱에서만 
   const c=nasCfg();if(!c.url){if(manual){toast('설정에서 NAS 주소·계정을 먼저 넣으세요',2500);show('set');}return;}
   if(!manual&&!(settings.nasAuto&&Android.isWifi()))return;
   if(manual&&!Android.isWifi()&&!await confirmBox('와이파이에 연결되어 있지 않습니다.\n모바일 데이터로 보낼까요?','보내기'))return;
-  const list=(await nasPending()).filter(r=>!sids||sids.includes(r.sid)).sort((a,b)=>a.no-b.no);if(!list.length){if(manual)toast('보낼 사진이 없습니다 (모두 보냄)',1800);return;}
-  nasBusy=true;let ok=0,err='';nasProg={ok:0,n:list.length};nasShowProg();if(manual)toast(`NAS로 사진 ${list.length}장 보내기 시작`,1500);
+  const list=(await nasPending()).filter(r=>!sids||sids.includes(r.sid)).sort((a,b)=>a.no-b.no);
+  nasBusy=true;let ok=0,err='',bk={n:0,err:''};nasProg={ok:0,n:list.length};if(list.length){nasShowProg();if(manual)toast(`NAS로 사진 ${list.length}장 보내기 시작`,1500);}
   try{for(const r of list){const s=sessions.find(x=>x.id===r.sid);const res=Android.davUploadTo?await davCall('davUploadTo',recDir(r,s),photoDir(s),r.file):await davCall('davUpload',recDir(r,s),r.file);
       if(res==='OK'){const cur=await dbGet('records',r.id);if(cur){cur.nas=Date.now();await dbPut('records',cur);}ok++;nasProg.ok=ok;nasShowProg();}
-      else{err=res.replace(/^ERR:/,'');if(!/파일 없음/.test(err))break;}}}
+      else{err=res.replace(/^ERR:/,'');if(!/파일 없음/.test(err))break;}}
+    if(!err||/파일 없음/.test(err)){await bkFlush();bk=await bkSendAll();}}   /* v1.40: 사진 다음 바뀐 망도 손상 표시 백업도 */
   catch(e){err=String(e&&e.message||e);}
   finally{nasBusy=false;nasProg=null;}
-  if(ok){settings.nasLast=`${nowStr()} · ${ok}장`;LS.set('settings',settings);}
-  if(err)toast(`NAS 보내기 ${ok}장 완료, 중단: ${err}`,5000);else if(ok)toast(`NAS로 사진 ${ok}장 보냄`,2200);
+  if(ok||bk.n){settings.nasLast=`${nowStr()} · 사진 ${ok}장${bk.n?` · 망도 백업 ${bk.n}개`:''}`;LS.set('settings',settings);}
+  const bm=bk.n?` · 망도 백업 ${bk.n}개`:'';
+  if(err||bk.err)toast(`NAS 보내기 사진 ${ok}장${bm} 완료, 중단: ${err||bk.err}`,5000);else if(ok||bk.n)toast(`NAS로 사진 ${ok}장${bm} 보냄`,2200);else if(manual)toast('보낼 사진·바뀐 망도가 없습니다 (모두 보냄)',1800);
   renderNas();}
 function nasTabSend(){const sid=listSel&&listSel.sid&&listSel.sid!=='*'?listSel.sid:null;nasSend(true,sid?[sid]:null);}
 /* 골라서 보내기: 안 보낸 사진이 있는 시설물 목록에서 체크 */
@@ -878,6 +902,101 @@ async function nasPickSend(){const pend=await nasPending();const by={};pend.forE
   openModal('m-nassel');}
 $('#ns-ok').onclick=()=>{const ids=[...$('#ns-list').querySelectorAll('input:checked')].map(i=>i.value);closeModal('m-nassel');if(!ids.length){toast('고른 시설물이 없습니다');return;}nasSend(true,ids);};
 $('#ns-all').onclick=()=>{const bs=[...$('#ns-list').querySelectorAll('input')];const on=bs.some(b=>!b.checked);bs.forEach(b=>b.checked=on);};
+/* ---------- v1.40 손상 표시 백업: 망도마다 1개 파일(현장/시설물/_백업/망도_이름.json)을 최신으로 덮어씀 ----------
+   태블릿: 바뀌고 20초 뒤·앱 숨길 때·망도 닫을 때 / NAS: 사진 보낼 때(자동·버튼) 바뀐 망도만 같이 보냄 */
+function dLoc(d){const path=fPath(d.folderId);return {site:path.length?path[0].name:'미분류',fac:path.length>=2?path[path.length-1].name:d.name};}
+const bkDir=d=>{const l=dLoc(d);return `${safe(l.site)}/${safe(l.fac)}/_백업`;};
+const bkName=d=>`망도_${safe(d.name)}.json`;
+const pgOrig=p=>{const m=String(p.file||p.bk||'').match(/(?:\/p(\d+)\.png|_(\d+))$/);return m?+(m[1]||(+m[2]+1)):0;};
+function strHash(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+'_'+t.length;}
+async function bkBody(d){const ms=await byIndex('marks','did',d.id);const l=dLoc(d);
+  const pg=p=>({w:p.w,h:p.h,no:p.no||'',blank:!!p.blank,added:!!p.added,orig:pgOrig(p),tables:p.tables||[]});
+  const ss0=sessions.filter(x=>x.site===l.site&&x.facility===l.fac);let recs=[];for(const x of ss0)recs=recs.concat((await recsOf(x.id)).filter(r=>r.did===d.id).map(r=>{const o=Object.assign({},r);delete o.thumb;return o;}));   /* 썸네일은 빼서 파일을 작게(사진은 폴더·NAS에 있음) */
+  const ss=ss0.map(x=>({site:x.site,facility:x.facility,inspector:x.inspector,ftype:x.ftype,nextPhoto:x.nextPhoto,nextDmg:x.nextDmg,count:x.count}));
+  return JSON.stringify({kind:'inspecmap-backup',ver:1,drawing:{id:d.id,name:d.name,site:l.site,fac:l.fac,pages:(d.pages||[]).map(pg),hidden:(d.hidden||[]).map(pg)},marks:ms,sessions:ss,records:recs});}
+async function bkWrite(d,nas){if(!NATIVE&&!window.__nasTest)return 'skip';const body=await bkBody(d);const h=strHash(body);let st='same';
+  const wrap=()=>new Blob([body.slice(0,-1)+`,"saved":"${nowStr()}","app":"${VERSION}","dev":"${devId()}"}`],{type:'application/json'});
+  if(LS.get('bk.h.'+d.id,'')!==h){try{if(NATIVE)await nativeWrite(bkDir(d),bkName(d),wrap(),'application/json');LS.set('bk.h.'+d.id,h);st='local';}catch(e){return 'ERR:'+e.message;}}
+  if(nas&&LS.get('bk.n.'+d.id,'')!==h){const r=Android.davUploadTo?await davCall('davUploadTo',bkDir(d),bkDir(d),bkName(d)):'ERR:앱 업데이트 필요';if(r!=='OK')return r;LS.set('bk.n.'+d.id,h);st='nas';}
+  return st;}
+var bkTimer=null,bkBusy=false;
+function bkKick(){if(!NATIVE)return;clearTimeout(bkTimer);bkTimer=setTimeout(bkFlush,20000);}
+async function bkFlush(){clearTimeout(bkTimer);if(bkBusy||!curD)return;bkBusy=true;try{await bkWrite(curD,false);}catch(_){}finally{bkBusy=false;}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bkFlush();});
+/* NAS로 바뀐 망도 백업 보내기 – 사진 보낼 때 같이 */
+async function bkSendAll(){let n=0,err='';for(const d of await dbAll('drawings')){if(!(d.pages||[]).length)continue;const r=await bkWrite(d,true);if(r==='nas')n++;else if(String(r).startsWith('ERR')){err=r.slice(4);break;}}return {n,err};}
+/* 복원: NAS / 태블릿 / 파일 고르기 → 내용 확인 → 이 망도의 손상 표시를 백업으로 바꿈(바꾸기 전 상태는 _복원전 파일로) */
+let bkPickWait=null;window.onTextPicked=t=>{const f=bkPickWait;bkPickWait=null;if(f)f(t||'');};
+async function bkOpen(){const d=curD;if(!d)return;const nasOn=nasOk()&&nasCfg().url;
+  $('#bk-info').textContent=`${d.name} – 손상 표시 백업 파일에서 불러옵니다. 지금 이 망도의 손상 표시는 백업 내용으로 바뀝니다(바꾸기 전 상태는 따로 저장).`;
+  $('#bk-nas').style.display=nasOn?'':'none';$('#bk-tab').style.display=NATIVE?'':'none';openModal('m-bk');}
+async function bkLoad(src){const d=curD;let t='';
+  if(src==='nas'){toast('NAS에서 찾는 중…',1200);const r=await davCall('davGetText',bkDir(d),bkName(d));if(r==='NONE'){toast('NAS에 이 망도 백업이 없습니다',2200);return;}if(!r.startsWith('OK:')){toast(r.replace(/^ERR:/,''),3000);return;}t=r.slice(3);}
+  else if(src==='tab'){t=Android.readText(bkDir(d),bkName(d));if(!t){toast('태블릿에서 이 망도 백업을 찾지 못했습니다 (앱을 다시 설치했다면 NAS나 파일 고르기를 쓰세요)',3500);return;}}
+  else{t=await new Promise(res=>{bkPickWait=res;if(NATIVE)Android.pickTextFile();else{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>res(i.files[0]?await i.files[0].text():'');i.click();}});if(!t)return;}
+  let b;try{b=JSON.parse(t);}catch(_){toast('백업 파일 형식이 아닙니다',2200);return;}if(!b||b.kind!=='inspecmap-backup'){toast('인스펙맵 백업 파일이 아닙니다',2200);return;}
+  const nm=(b.marks||[]).length,np=(b.drawing.pages||[]).length;const warn=b.drawing.name!==d.name?`\n⚠ 망도 이름이 다릅니다: 백업 "${b.drawing.name}"`:'';
+  if(!await confirmBox(`백업 저장: ${b.saved||'-'}\n손상 표시 ${nm}개 · ${np}페이지 · 사진 기록 ${(b.records||[]).length}개${warn}\n\n이 망도의 지금 손상 표시(${marks.length}개)를 백업 내용으로 바꿀까요?`,'불러오기'))return;
+  closeModal('m-bk');await bkRestore(d,b);}
+async function bkRestore(d,b){
+  try{if(NATIVE)await nativeWrite(bkDir(d),`망도_${safe(d.name)}_복원전_${stampName()}.json`,new Blob([await bkBody(d)],{type:'application/json'}),'application/json');}catch(_){}
+  prepPages(d);const all=[...(d.pages||[]),...(d.hidden||[])];const byO={};all.forEach(p=>{const o=pgOrig(p);if(o&&!byO[o])byO[o]=p;});
+  const cur0=[...(d.pages||[])];const mk=(bp,i)=>{const base=(bp.orig&&byO[bp.orig])||(!bp.added&&!bp.blank?cur0[i]:null);const p=base?Object.assign({},base):{w:bp.w,h:bp.h,blank:true};p.no=bp.no||p.no;p.tables=bp.tables||[];if(bp.added)p.added=true;return p;};
+  d.pages=(b.drawing.pages||[]).map(mk);d.hidden=(b.drawing.hidden||[]).map(mk);if(!d.pages.length)d.pages=all.slice(0,1);
+  for(const bs of b.sessions||[]){let s=sessions.find(x=>x.site===bs.site&&x.facility===bs.facility&&x.inspector===bs.inspector);
+    if(!s){s=Object.assign({id:uid(),created:nowStr(),updated:nowStr()},bs);sessions.push(s);}else{s.nextPhoto=Math.max(s.nextPhoto||1,bs.nextPhoto||1);s.nextDmg=Math.max(s.nextDmg||1,bs.nextDmg||1);s.count=Math.max(s.count||0,bs.count||0);}await dbPut('sessions',s);}
+  const sidOf=r=>{const bs=(b.sessions||[]).find(x=>x.inspector===r.inspector)||null;const s=sessions.find(x=>x.site===b.drawing.site&&x.facility===b.drawing.fac&&(!r.inspector||x.inspector===r.inspector));return s?s.id:r.sid;};
+  const old=await byIndex('marks','did',d.id);const have=new Set((await dbAll('records')).map(r=>r.id));
+  await tx(['drawings','marks','records'],'readwrite',t=>{old.forEach(m=>t.objectStore('marks').delete(m.id));
+    (b.marks||[]).forEach(m=>{const x=Object.assign({},m,{did:d.id});const ls=sessions.find(z=>z.site===b.drawing.site&&z.facility===b.drawing.fac);if(ls)x.sid=ls.id;if(x.page>=d.pages.length)return;t.objectStore('marks').put(x);});
+    (b.records||[]).forEach(r=>{if(have.has(r.id))return;t.objectStore('records').put(Object.assign({},r,{did:d.id,sid:sidOf(r)}));});
+    t.objectStore('drawings').put(d);});
+  LS.set('bk.h.'+d.id,'');undoStack.length=0;redoStack.length=0;ulog('restore',{n:(b.marks||[]).length});toast(`백업 불러옴 – 손상 표시 ${(b.marks||[]).length}개`,2500);await openDrawing(d.id,Math.min(curPage,d.pages.length-1));}
+/* ---------- v1.40 손상 표시된 망도 PDF 내보내기 (페이지 그림 + 손상·글씨·받침표, 화면에 맞춘 크기와 같은 글자·선 굵기) ---------- */
+function loadImgUrl(u){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('그림 불러오기 실패'));im.src=u;});}
+function pageSvgFor(i,EXS){const keep={pg:curPage,sel:selMark,s:mv.s};let inner='';
+  try{selMark=null;curPage=i;mv.s=EXS;drawMarks();inner=$('#mapSvg').innerHTML;}finally{curPage=keep.pg;selMark=keep.sel;mv.s=keep.s;}
+  const p=curD.pages[i],fs=16/EXS;
+  /* 화면용 non-scaling 선 굵기 → 같은 겉보기 굵기의 그림 단위로 */
+  inner=inner.replace(/<[^>]*vector-effect="non-scaling-stroke"[^>]*>/g,t=>t.replace(/\s*vector-effect="non-scaling-stroke"/,'').replace(/stroke-width="([\d.]+)"/,(_,w)=>`stroke-width="${(+w/EXS).toFixed(2)}"`));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.w} ${p.h}" width="${p.w}" height="${p.h}"><style>text{font-family:sans-serif;font-size:${fs}px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:${fs*.25}px;stroke-linejoin:round}circle.pt{r:${fs*.5}px}</style>${inner}</svg>`;}
+async function pageJpeg(i,MAXW){const d=curD,p=d.pages[i];const EXS=Math.min(1,1100/p.w);
+  const sc=Math.min(1,MAXW/Math.max(p.w,p.h));const cw=Math.round(p.w*sc),ch=Math.round(p.h*sc);
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
+  try{g.drawImage(await loadImgUrl(await pageSrc(d,i)),0,0,cw,ch);}catch(_){}
+  const su=URL.createObjectURL(new Blob([pageSvgFor(i,EXS)],{type:'image/svg+xml'}));try{g.drawImage(await loadImgUrl(su),0,0,cw,ch);}finally{URL.revokeObjectURL(su);}
+  const foot=`${d.name} · ${pageNo(d,i)}p · ${nowStr().slice(0,10)}`;g.font=`${Math.round(cw/90)}px sans-serif`;g.textAlign='right';g.fillStyle='rgba(0,0,0,.55)';g.fillText(foot,cw-cw/80,ch-cw/120);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85));cv.width=cv.height=1;return {blob,w:cw,h:ch};}
+/* 그림(JPEG) 페이지들로 PDF 파일 만들기 */
+function makePdf(pages){const enc=new TextEncoder();const parts=[];let off=0;const offs=[];
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.size!==undefined?b.size:b.length;};
+  push('%PDF-1.4\n');const N=pages.length;const kid=k=>3+k*3;
+  const obj=(n,f)=>{offs[n]=off;push(`${n} 0 obj\n`);f();push('\nendobj\n');};
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>push(`<< /Type /Pages /Kids [${pages.map((_,k)=>kid(k)+' 0 R').join(' ')}] /Count ${N} >>`));
+  pages.forEach((pg,k)=>{const pw=(pg.w*0.3).toFixed(2),ph=(pg.h*0.3).toFixed(2),c=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(kid(k),()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${kid(k)+2} 0 R >> >> /Contents ${kid(k)+1} 0 R >>`));
+    obj(kid(k)+1,()=>push(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`));
+    obj(kid(k)+2,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.blob.size} >>\nstream\n`);push(pg.blob);push('\nendstream');});});
+  const n=2+N*3,xo=off;let x=`xref\n0 ${n+1}\n0000000000 65535 f \n`;for(let k=1;k<=n;k++)x+=String(offs[k]).padStart(10,'0')+' 00000 n \n';
+  push(x+`trailer\n<< /Size ${n+1} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'});}
+function pdfOpen(){const d=curD;if(!d)return;const withM=d.pages.map((_,i)=>i).filter(i=>marks.some(m=>m.page===i)||(d.pages[i].tables||[]).length);
+  $('#xp-info').textContent=`${d.name} – 전체 ${d.pages.length}페이지 · 손상 표시 있는 페이지 ${withM.length}개`;$('#xp-dmg').textContent=`손상 있는 페이지만 (${withM.length})`;$('#xp-all').textContent=`전체 (${d.pages.length})`;openModal('m-xp');}
+async function pdfExport(which){const d=curD;closeModal('m-xp');flushInk();hideQMenu();
+  const idx=which==='cur'?[curPage]:which==='dmg'?d.pages.map((_,i)=>i).filter(i=>marks.some(m=>m.page===i)||(d.pages[i].tables||[]).length):d.pages.map((_,i)=>i);
+  if(!idx.length){toast('손상 표시가 있는 페이지가 없습니다',1800);return;}
+  openModal('m-prog');const out=[];
+  try{for(let k=0;k<idx.length;k++){$('#pg-msg').textContent=`PDF 만드는 중… ${k+1} / ${idx.length} 페이지`;$('#pg-bar').style.width=((k+1)/idx.length*100).toFixed(0)+'%';out.push(await pageJpeg(idx[k],2000));}
+    $('#pg-msg').textContent='파일로 저장 중…';const pdf=makePdf(out);const l=dLoc(d);const name=`${safe(d.name)}_손상표시${which==='cur'?'_'+safe(pageNo(d,curPage))+'p':''}_${stampName()}.pdf`;
+    ulog('pdf',{n:idx.length,which});
+    if(NATIVE){const dir=`${safe(l.site)}/${safe(l.fac)}`;await nativeWrite(dir,name,pdf,'application/pdf');closeModal('m-prog');
+      toast(`다운로드/인스펙맵/${l.site}/${l.fac}/${name} 저장 (${(pdf.size/1048576).toFixed(1)}MB)`,5000);
+      if(nasOk()&&nasCfg().url&&await confirmBox('NAS에도 보낼까요?\n(보낼 폴더/현장/시설물)','보내기')){const r=await davCall('davUploadTo',dir,dir,name);toast(r==='OK'?'NAS로 보냄':r.replace(/^ERR:/,''),2500);}}
+    else{closeModal('m-prog');downloadBlob(pdf,name);}}
+  catch(e){closeModal('m-prog');toast('PDF 만들기 실패: '+(e&&e.message||e),4000);}
+  finally{drawMarks();}}
+$('#xp-cur').onclick=()=>pdfExport('cur');$('#xp-dmg').onclick=()=>pdfExport('dmg');$('#xp-all').onclick=()=>pdfExport('all');
+$('#bk-nas').onclick=()=>bkLoad('nas');$('#bk-tab').onclick=()=>bkLoad('tab');$('#bk-file').onclick=()=>bkLoad('file');
 function nasKick(ms){if(!nasOk()||!settings.nasAuto)return;clearTimeout(nasTimer);nasTimer=setTimeout(()=>nasSend(false),ms||3000);}
 window.onNetChange=w=>{if(w)nasKick(4000);};
 $('#s-ulog').onchange=()=>{settings.ulog=$('#s-ulog').checked;LS.set('settings',settings);renderUlog();};
@@ -901,7 +1020,7 @@ document.addEventListener('pointerdown',e=>{if(kpT&&!(e.target.closest&&e.target
 /* ---------- 망도 ---------- */
 const MK_COLOR={금회:'#e11d48',기존:'#15803d',변경:'#ea580c',보수:'#1d4ed8',삭제:'#6b7280',일반:'#7c3aed'};
 const PEN_HEX={red:'#e11d48',blue:'#1d4ed8',black:'#111827'},PEN_TYPE={red:'금회',blue:'보수'},PEN_W={1:2,2:3.5,3:6};
-let penSt=Object.assign({c:'red',w:2,hl:false},LS.get('pen',{})),eraser=false,undoStack=[];
+let penSt=Object.assign({c:'red',w:2,hl:false},LS.get('pen',{})),eraser=false,undoStack=[],redoStack=[];
 function renderPenBar(){document.querySelectorAll('#penGrp .pcol').forEach(b=>b.classList.toggle('on',!eraser&&b.dataset.c===penSt.c));
   document.querySelectorAll('#penGrp .pw').forEach(b=>{b.classList.toggle('on',+b.dataset.w===(eraser?(penSt.ew||2):penSt.w));const i=b.querySelector('i');i.style.background=eraser?'#fff':PEN_HEX[penSt.c];i.style.border=eraser?'2px solid #667085':'0';});
   $('#hlBtn').classList.toggle('on',penSt.hl);$('#eraseBtn').classList.toggle('on',eraser);}
@@ -910,9 +1029,21 @@ document.querySelectorAll('#penGrp .pw').forEach(b=>b.onclick=()=>{if(eraser){pe
 $('#hlBtn').onclick=()=>{penSt.hl=!penSt.hl;eraser=false;LS.set('pen',penSt);renderPenBar();};
 $('#eraseBtn').onclick=()=>{flushInk();eraser=!eraser;renderPenBar();};
 const clone=o=>JSON.parse(JSON.stringify(o));
-function pushUndo(e){undoStack.push(e);if(undoStack.length>40)undoStack.shift();}
+function pushUndo(e){undoStack.push(e);if(undoStack.length>40)undoStack.shift();redoStack.length=0;updRedo();}
+/* v1.40 다시 실행: 되돌리기 직전 상태를 사진처럼 찍어 두었다가 그대로 돌려놓음 */
+const undoIds=e=>[...new Set([...(e.objs||[]),...(e.add||[]),...(e.del||[])].map(o=>o.id))];
+function snapOf(e){if(e.op==='tbl'){const p=curD&&curD.id===e.did&&curD.pages[e.page];return {op:'tbl',did:e.did,page:e.page,before:clone(p?p.tables||[]:[])};}
+  return {op:'snap',items:undoIds(e).map(id=>{const m=marks.find(x=>x.id===id);return m?clone(m):{id,_absent:true};})};}
+async function applySnap(e){await tx(['marks'],'readwrite',t=>e.items.forEach(o=>o._absent?t.objectStore('marks').delete(o.id):t.objectStore('marks').put(o)));
+  e.items.forEach(o=>{const i=marks.findIndex(m=>m.id===o.id);if(o._absent){if(i>=0)marks.splice(i,1);}else if(i>=0)marks[i]=o;else marks.push(o);});}
+function updRedo(){const b=$('#redoBtn');if(b)b.disabled=!redoStack.length;}
+async function redo(){flushInk();const e=redoStack.pop();if(!e){toast('다시 실행할 작업이 없습니다',1200);return;}const back=snapOf(e);ulog('redo',{op:e.op});
+  if(e.op==='tbl'){if(curD&&curD.id===e.did&&curD.pages[e.page]){curD.pages[e.page].tables=e.before;await dbPut('drawings',curD);}tblSel=null;}else await applySnap(e);
+  undoStack.push(back);updRedo();selMark=null;hideQMenu();drawMarks();toast('다시 실행',900);}
 async function undo(){flushInk();const e=undoStack.pop();if(!e){toast('되돌릴 작업이 없습니다',1200);return;}
   ulog('undo',{op:e.op,ids:(e.objs||e.add||[]).slice(0,4).map(o=>o.id),sh:((e.objs||e.add||[])[0]||{}).shape||''});
+  redoStack.push(snapOf(e));if(redoStack.length>40)redoStack.shift();updRedo();
+  if(e.op==='snap'){await applySnap(e);selMark=null;hideQMenu();drawMarks();toast('되돌림',900);return;}
   if(e.op==='swap'){const ids=new Set(e.add.map(o=>o.id));await tx(['marks'],'readwrite',t=>{e.add.forEach(o=>t.objectStore('marks').delete(o.id));e.del.forEach(o=>t.objectStore('marks').put(o));});
     marks=marks.filter(m=>!ids.has(m.id));e.del.forEach(o=>{if(!marks.find(m=>m.id===o.id))marks.push(o);});}
   else if(e.op==='tbl'){if(curD&&curD.id===e.did&&curD.pages[e.page]){curD.pages[e.page].tables=e.before;(e.before||[]).forEach(tblSaveTpl);await dbPut('drawings',curD);}tblSel=null;}
@@ -983,10 +1114,10 @@ async function deleteDrawing(d){const ms=await byIndex('marks','did',d.id);
   if(NATIVE){try{Android.deleteDrawing(d.id)}catch(e){}}if(curDid===d.id){curDid=null;curD=null;}}
 
 /* ---------- 망도 보기 ---------- */
-async function openDrawing(id,page){flushInk();ulog('open',{did:id});if(NATIVE)setTimeout(koPrepare,1500);const d=await dbGet('drawings',id);if(!d)return;await loadFolders();curDid=id;curD=d;undoStack=[];
+async function openDrawing(id,page){flushInk();ulog('open',{did:id});if(curD&&curD.id!==id)bkFlush();if(NATIVE)setTimeout(koPrepare,1500);const d=await dbGet('drawings',id);if(!d)return;await loadFolders();curDid=id;curD=d;undoStack=[];redoStack=[];updRedo();
   const pref=page!==undefined?page:LS.get('page.'+id,0);curPage=pref<d.pages.length?pref:0;selMark=null;mv.page=null;await sessForDrawing(d);
   marks=await byIndex('marks','did',id);LS.set('map.open',id);{const c=sessions.find(x=>x.id===curId);listSel={site:c?c.site:null,sid:curId,did:id,page:null};}renderMap();}
-function closeDrawing(){flushInk();hideQMenu();curDid=null;curD=null;LS.set('map.open',null);renderMap();}
+function closeDrawing(){flushInk();hideQMenu();bkFlush();curDid=null;curD=null;LS.set('map.open',null);renderMap();}
 async function pageSrc(d,i){const p=d.pages[i];if(p.blank)return blankSrc(p);if(p.file)return 'https://appassets.androidplatform.net/drawings/'+p.file;
   const bk=p.bk||('dpg_'+d.id+'_'+i);if(!pageUrls[bk]){const b=await dbGet('photos',bk);pageUrls[bk]=b?URL.createObjectURL(b):'';}return pageUrls[bk];}
 const blankSrc=p=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${p.w}" height="${p.h}"><rect width="100%" height="100%" fill="#fff"/></svg>`);
@@ -1018,7 +1149,7 @@ async function renderSide(){$('#v-map').classList.toggle('sideon',sideOn);if(!si
   if(sameFolder){el.querySelectorAll('.sp').forEach(x=>x.classList.toggle('on',x.dataset.d===curDid&&+x.dataset.i===curPage));
     el.querySelectorAll(`.sp[data-d="${curDid}"]`).forEach(x=>{const n=marks.filter(m=>m.page===+x.dataset.i&&m.shape!=='ink').length;x.querySelector('span').innerHTML=`${esc(pageNo(curD,+x.dataset.i))}p${n?` · <b>손상 ${n}</b>`:''}`;});}
   else{const ds=[curD];let h='';
-    for(const d of ds){const ms=d.id===curDid?marks:await byIndex('marks','did',d.id);h+=`<div class="sh">${esc(d.name)}</div>`;
+    for(const d of ds){const ms=d.id===curDid?marks:await byIndex('marks','did',d.id);h+=`<div class="sh">${esc(d.name)}</div><div class="sacts"><button class="btn" onclick="pdfOpen()">PDF 내보내기</button><button class="btn" onclick="bkOpen()">백업 불러오기</button></div>`;
       d.pages.forEach((p,i)=>{const n=ms.filter(m=>m.page===i&&m.shape!=='ink').length;h+=`<div class="sp${d.id===curDid&&i===curPage?' on':''}" data-d="${d.id}" data-i="${i}"><img alt="" draggable="false"><span>${esc(pageNo(d,i))}p${p.blank?' (빈 페이지)':''}${n?` · <b>손상 ${n}</b>`:''}</span></div>`;});
       if(d.hidden&&d.hidden.length)h+=`<div class="sh hidh">숨긴 페이지 ${d.hidden.length}</div>`+d.hidden.map((hp,j)=>`<div class="sph"><span>${esc(hp.no)}p</span><button class="btn" data-rs="${j}">되살리기</button></div>`).join('');}
     el.innerHTML=h;if(sideObs)sideObs.disconnect();
@@ -1034,7 +1165,7 @@ function prepPages(d){d.pages.forEach((p,i)=>{if(!p.no)p.no=String(i+1);if(!p.fi
 function nextNo(d,i){const base=pageNo(d,i).split('-')[0];let mx=0;
   for(const p of [...d.pages,...(d.hidden||[])]){const no=String(p.no||'');const a=no.split('-');if(a[0]===base&&a[1])mx=Math.max(mx,+a[1]||0);}return base+'-'+(mx+1);}
 const noKey=no=>{const a=String(no).split('-');return (+a[0]||0)*1000+(+a[1]||0);};
-async function pagesChanged(d,map,newCur,extra){flushInk();hideQMenu();rectBuf=[];undoStack=[];selMark=null;tblSel=null;
+async function pagesChanged(d,map,newCur,extra){flushInk();hideQMenu();rectBuf=[];undoStack=[];redoStack=[];updRedo();selMark=null;tblSel=null;
   const upd=[];for(const m of marks){if(m.did!==d.id||m.page<0)continue;const n=map[m.page];if(n!==undefined&&n!==m.page){m.page=n;upd.push(m);}}
   if(extra&&extra.after)extra.after();if(extra)upd.push(...extra.put||[]);
   await tx(['drawings','marks'],'readwrite',t=>{t.objectStore('drawings').put(d);upd.forEach(m=>t.objectStore('marks').put(m));(extra&&extra.del||[]).forEach(m=>t.objectStore('marks').delete(m.id));});
@@ -1311,7 +1442,14 @@ function drawMarks(){try{if(live.on()&&(!G||G.k!=='draw'))live.clear();}catch(_)
    연결선은 다른 손상 선을 가로지르지 않는 쪽을 고름. 확대·축소가 끝나면 다시 배치 */
 let labScale=0,labT=null,_mctx=null;
 function txtW(t){if(!_mctx){_mctx=document.createElement('canvas').getContext('2d');}_mctx.font='700 16px '+getComputedStyle(document.body).fontFamily;return _mctx.measureText(t).width;}
-function layoutLabels(labs,W,H){if(!labs.length)return '';const s=mv.s,FS=16,G=6,LH=FS*1.2;labScale=s;
+/* v1.40 최적화: 글자 배치는 손상·글자·배율이 그대로면 지난 결과를 다시 씀(메뉴 버튼 누를 때마다 다시 계산하지 않게) */
+let _llKey='',_llOut='';
+function layoutLabels(labs,W,H){if(!labs.length)return '';
+  let sig='';for(const m of marks){if(m.did!==curDid||m.page!==curPage||m.shape==='ink')continue;let sx=0,n=0;for(const pt of (m.shape==='line'?parts(m):[m.pts]))for(const q of pt){sx+=q[0]*7+q[1]*13;n++;}sig+=m.id+m.shape+n+sx.toFixed(5)+'|';}
+  const key=curDid+'|'+curPage+'|'+mv.s.toFixed(4)+'|'+W+'x'+H+'|'+labs.map(l=>l.m.id+'\u0001'+l.lab+'\u0001'+(l.l2||'')+'\u0001'+l.c+'\u0001'+l.ax.toFixed(1)+','+l.ay.toFixed(1)).join('\u0002')+'|'+sig;
+  if(key===_llKey){labScale=mv.s;return _llOut;}
+  const out=layoutLabels0(labs,W,H);_llKey=key;_llOut=out;return out;}
+function layoutLabels0(labs,W,H){const s=mv.s,FS=16,G=6,LH=FS*1.2;labScale=s;
   const obs=[],obx=[];for(const m of marks){if(m.did!==curDid||m.page!==curPage||m.shape==='ink')continue;
     if(m.shape==='area'){const xs=m.pts.map(q=>q[0]*W*s),ys=m.pts.map(q=>q[1]*H*s);obx.push([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]);}
     for(const pt of (m.shape==='line'?parts(m):[m.pts]))for(let i=0;i<pt.length;i++){const a=pt[i],b=pt[Math.min(i+1,pt.length-1)];const n=Math.max(1,Math.ceil(Math.hypot((b[0]-a[0])*W,(b[1]-a[1])*H)*s/6));
