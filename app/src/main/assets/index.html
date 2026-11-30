@@ -171,6 +171,8 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 .fcard img{width:100%;aspect-ratio:1.414;object-fit:contain;background:#f9fafb;border-radius:6px;border:1px solid #eef0f3}
 .fcard.all{background:#f9fafb;border-style:dashed}
 #shutter,#shutter2{display:none!important}   /* v1.38: 사진 탭 촬영·기본 카메라 버튼 없앰 */
+.thw{position:relative;display:inline-block}.thw .nb{position:absolute;right:-4px;top:-4px;font-style:normal;font-size:12px;font-weight:800;line-height:1;padding:3px 5px;border-radius:9px;color:#fff;box-shadow:0 0 0 2px #fff}
+.thw .nb.ok{background:#079455}.thw .nb.new{background:#f97316}.nnew{color:#ea580c}
 .fcard .fall{align-self:flex-start;font-size:14px;min-height:40px;padding:4px 12px;margin-top:2px}
 .qthumbs{display:flex;gap:6px;overflow-x:auto;padding:6px 0;border-top:1px solid #eef0f3}
 .qthumbs .th{flex:0 0 auto;width:86px;text-align:center;font-size:12px;color:var(--mut);cursor:pointer}
@@ -537,8 +539,10 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 function renderHeader(){const s=curSess();
   $('#hdr').innerHTML=s?`${esc(s.facility)}<small>${esc(s.site)} · ${esc(s.inspector)}</small>`:'인스펙맵';}
 
+/* v1.40: NAS를 설정했을 때만 사진에 보냄(✓)/신규 표시 */
+var NAS_ON=false;
 function rowHtml(r){const size=[r.w&&('폭 '+r.w),r.l&&('L '+r.l),r.b&&('B '+r.b),r.n&&(r.n+'개소')].filter(Boolean).join(' · ');
-  return `<tr class="click" data-id="${r.id}"><td style="width:80px"><img src="${r.thumb||''}"></td>
+  return `<tr class="click" data-id="${r.id}"><td style="width:80px"><span class="thw"><img src="${r.thumb||''}">${NAS_ON?(r.nas?'<i class="nb ok" title="NAS 보냄">✓</i>':'<i class="nb new" title="아직 NAS로 안 보냄">신규</i>'):''}</span></td>
   <td><b style="font-size:18px">${pad(r.no)}</b><br><span class="tag ${esc(r.type)}">${esc(r.type)}</span> ${r.dmg?'#'+esc(r.dmg):''}</td>
   <td>${esc([r.mem,r.loc].filter(Boolean).join(' '))}<br><span class="muted">${esc(r.content)} ${esc(size)}${r.note?' · '+esc(r.note):''}</span></td>
   <td class="muted" style="width:90px">${esc((r.time||'').slice(5,16))}</td></tr>`;}
@@ -653,7 +657,7 @@ async function saveCapture(file,ctx,quiet){ctx=ctx||form;const s=curSess();
 let listSel={sid:null,did:null};
 function drawingKey(d){const path=fPath(d.folderId);return {site:path.length?path[0].name:'미분류',fac:path.length>=2?path[path.length-1].name:d.name};}
 /* 사진 탭: 폴더 단계 보기 – 전체 › 현장 › 시설물 › 망도 › 페이지 */
-async function renderList(){if(typeof renderNas==='function')renderNas();await loadFolders();const sel=$('#listFilter');if(sel.options.length===1) TYPES.forEach(t=>sel.add(new Option(t,t)));
+async function renderList(){try{NAS_ON=nasOk()&&!!nasCfg().url;}catch(_){NAS_ON=false;}if(typeof renderNas==='function')renderNas();await loadFolders();const sel=$('#listFilter');if(sel.options.length===1) TYPES.forEach(t=>sel.add(new Option(t,t)));
   const ko=(a,b)=>String(a).localeCompare(String(b),'ko',{numeric:true});
   if(!sessions.length){$('#listCrumb').innerHTML='';$('#pNext').textContent='-';$('#pCtx').textContent='망도를 먼저 여세요';
     $('#listBody').innerHTML='<div class="empty">아직 사진이 없습니다. [망도] 탭에서 구조물 망도를 여세요.</div>';$('#listCount').textContent='';$('#shutter').style.display='none';return;}
@@ -670,7 +674,7 @@ async function renderList(){if(typeof renderNas==='function')renderNas();await l
   $('#shutter').style.display=view==='list'&&cs?'':'none';$('#shutter2').classList.toggle('hide',!(NATIVE&&view==='list'&&cs));
   const f=sel.value;let all=await recsAll();if(f)all=all.filter(r=>r.type===f);
   const bySid=new Map();for(const r of all){if(!bySid.has(r.sid))bySid.set(r.sid,[]);bySid.get(r.sid).push(r);}
-  const cnt=a=>`<span class="n">${a.length}장</span>`;
+  const cnt=a=>{const k=NAS_ON?a.filter(r=>!r.nas).length:0;return `<span class="n">${a.length}장${k?` · <b class="nnew">신규 ${k}</b>`:''}</span>`;};
   const go=o=>{listSel=Object.assign({site:null,sid:null,did:null,page:null},o);renderList();};
   /* 경로 표시 */
   const cr=[['전체',{}]];if(L.site)cr.push([L.site,{site:L.site}]);
@@ -712,7 +716,7 @@ async function renderList(){if(typeof renderNas==='function')renderNas();await l
   const groups=new Map();for(const r of rs){const pg=recPno(r)?`${recPno(r)}페이지${r.dno?' (도면 '+r.dno+')':''}`:'';
     const k=dsel?(pg||'페이지 미지정'):(r.dname?`${r.dname}${pg?' · '+pg:''}`:'망도 없이 촬영');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
   const keys=[...groups.keys()].sort(ko);const flat=keys.flatMap(k=>groups.get(k));
-  body.innerHTML=rs.length?keys.map(k=>`<div class="lbl" style="margin-top:14px">${esc(k)} <span class="muted">${groups.get(k).length}장</span></div><table><tbody>${groups.get(k).map(rowHtml).join('')}</tbody></table>`).join(''):'<div class="empty">사진 없음</div>';
+  body.innerHTML=rs.length?keys.map(k=>`<div class="lbl" style="margin-top:14px">${esc(k)} <span class="muted">${groups.get(k).length}장</span>${(()=>{const n=NAS_ON?groups.get(k).filter(r=>!r.nas).length:0;return n?` <b class="nnew">신규 ${n}</b>`:'';})()}</div><table><tbody>${groups.get(k).map(rowHtml).join('')}</tbody></table>`).join(''):'<div class="empty">사진 없음</div>';
   body.querySelectorAll('tr.click').forEach(tr=>{const i=flat.findIndex(r=>r.id===tr.dataset.id);
     const im=tr.querySelector('img');if(im)im.onclick=e=>{e.stopPropagation();viewPhotos(flat,i);};tr.onclick=()=>openRec(tr.dataset.id);});}
 function recIn(r,d){return d&&(r.did?r.did===d.id:r.dname===d.name);}
