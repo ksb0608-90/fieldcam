@@ -102,7 +102,9 @@ public class MainActivity extends Activity {
     private static final int REQ_TXT = 1006;   /* v1.40 백업 파일 고르기 */
     private static final int PAGE_PX = 3600;   // 망도 페이지 가로 해상도(px)
     private static final String START_URL = "https://appassets.androidplatform.net/assets/index.html";
-    private static final String ROOT_DIR = Environment.DIRECTORY_DOWNLOADS + "/인스펙맵";
+    private static final String ROOT_DIR = Environment.DIRECTORY_DOWNLOADS + "/현장망도";
+    /** v1.41 이름 변경 전 폴더 – 옛 사진·백업 찾기용 */
+    private static final String OLD_ROOT = Environment.DIRECTORY_DOWNLOADS + "/인스펙맵";
     private static final String UPDATE_BASE = "https://github.com/ksb0608-90/fieldcam/releases/latest/download/";
     private static final String RELEASE_BASE = "https://github.com/ksb0608-90/fieldcam/releases/download/";
     private final java.util.concurrent.atomic.AtomicBoolean updating = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -679,6 +681,14 @@ public class MainActivity extends Activity {
         return new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    /** 새 폴더(현장망도)에서 찾고 없으면 옛 폴더(인스펙맵)에서 찾음 */
+    private Uri findAny(String dir, String name) {
+        String rel = relPath(dir);
+        Uri u = findFile(rel, name);
+        if (u == null) u = findFile(OLD_ROOT + rel.substring(ROOT_DIR.length()), name);
+        return u;
+    }
+
     private Uri findFile(String rel, String name) {
         ContentResolver cr = getContentResolver();
         Uri base = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
@@ -747,7 +757,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String remove(String dir, String name) {
             try {
-                Uri uri = findFile(relPath(dir), name);
+                Uri uri = findAny(dir, name);
                 if (uri != null) getContentResolver().delete(uri, null, null);
                 return "OK";
             } catch (Exception e) {
@@ -1067,11 +1077,11 @@ public class MainActivity extends Activity {
         }
 
         /* ---------- v1.40 백업 읽기·화면 켜짐 ---------- */
-        /** 다운로드/인스펙맵/{dir}/{name} 글자 파일 읽기 (이 앱이 만든 파일만 보임, 없으면 "") */
+        /** 다운로드/현장망도/{dir}/{name} 글자 파일 읽기 (이 앱이 만든 파일만 보임, 없으면 "") */
         @JavascriptInterface
         public String readText(String dir, String name) {
             try {
-                Uri u = findFile(relPath(dir), name);
+                Uri u = findAny(dir, name);
                 if (u == null) return "";
                 try (InputStream in = getContentResolver().openInputStream(u)) { return readAll(in); }
             } catch (Exception e) {
@@ -1169,13 +1179,13 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** 다운로드/인스펙맵/{dir}/{name} 파일을 NAS 보낼 폴더/{dir}/{name} 로 올림 (폴더는 없으면 만듦) */
+        /** 다운로드/현장망도/{dir}/{name} 파일을 NAS 보낼 폴더/{dir}/{name} 로 올림 (폴더는 없으면 만듦) */
         @JavascriptInterface
         public void davUpload(final String reqId, final String dir, final String name) {
             davUploadTo(reqId, dir, dir, name);
         }
 
-        /** v1.39: 태블릿 다운로드/인스펙맵/{localDir}/{name} → NAS 보낼 폴더/{remoteDir}/{name} */
+        /** v1.39: 태블릿 다운로드/현장망도/{localDir}/{name} → NAS 보낼 폴더/{remoteDir}/{name} */
         @JavascriptInterface
         public void davUploadTo(final String reqId, final String localDir, final String remoteDir, final String name) {
             final String q = JSONObject.quote(reqId);
@@ -1183,7 +1193,7 @@ public class MainActivity extends Activity {
             davExec.execute(() -> {
                 String res;
                 try {
-                    Uri src = findFile(relPath(localDir), name);
+                    Uri src = findAny(localDir, name);
                     if (src == null) throw new Exception("태블릿 폴더에 사진 파일 없음");
                     byte[] data;
                     try (InputStream in = getContentResolver().openInputStream(src)) {

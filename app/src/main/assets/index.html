@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#1f3a5f">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="인스펙맵">
+<meta name="apple-mobile-web-app-title" content="현장망도">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>인스펙맵</title>
+<title>현장망도</title>
 <style>
 :root{--pri:#1f3a5f;--acc:#e8590c;--bg:#f2f4f7;--card:#fff;--line:#d0d5dd;--txt:#1d2939;--sub:#667085;--ok:#12a150;--bad:#d92d20}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -192,7 +192,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 </head>
 <body>
 <header>
-  <div class="ttl" id="hdr">인스펙맵</div>
+  <div class="ttl" id="hdr">현장망도</div>
 </header>
 
 <main>
@@ -292,7 +292,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   </div>
   <div class="card" id="ulCard">
     <div class="lbl" style="margin-top:0">사용 기록 (앱 개선용)</div>
-    <div class="muted">손상 그리는 순서·시간, 바로잡기(글씨↔균열, 되돌리기 등), 기능 사용을 이 기기에만 기록. 사진·망도 그림·위치는 남기지 않음. 저장 위치: 다운로드/인스펙맵/_사용기록</div>
+    <div class="muted">손상 그리는 순서·시간, 바로잡기(글씨↔균열, 되돌리기 등), 기능 사용을 이 기기에만 기록. 사진·망도 그림·위치는 남기지 않음. 저장 위치: 다운로드/현장망도/_사용기록</div>
     <div class="sw"><div>사용 기록 모으기</div><input type="checkbox" id="s-ulog"></div>
     <div class="sw"><div>기록 현황<div class="muted" id="ul-info"></div></div><b id="ul-dev" class="muted" style="font-weight:400;font-size:14px"></b></div>
     <div class="sw"><div>기록 파일 보내기<div class="muted">모은 기록 파일을 NAS 보낼 폴더/_사용기록 으로</div></div><button class="btn" id="ul-nas" onclick="ulSendNas()">NAS로 보내기</button><button class="btn" id="ul-dl" onclick="ulDownload()">파일 받기</button></div>
@@ -300,7 +300,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   <details class="card" id="advCard">
     <summary class="lbl" style="margin:0;cursor:pointer;min-height:32px;display:flex;align-items:center">고급 · 확인용 (평소엔 건드리지 않음)</summary>
     <div class="sw"><div>펜으로만 그리기<div class="muted">켜면 펜=그리기, 손가락=이동·확대·페이지 넘김 (자동: 펜을 한 번 쓰면 켜짐)</div></div><select id="s-pen"><option value="auto">자동</option><option value="on">켜기</option><option value="off">끄기</option></select></div>
-    <div class="sw"><div>인식 문제 신고용 파일 저장<div class="muted">열려 있는 망도 페이지의 글자 정보를 다운로드/인스펙맵/진단 폴더에 저장 → PC로 옮겨 Claude에게 전달</div></div><button class="btn" onclick="saveDiag()">저장</button></div>
+    <div class="sw"><div>인식 문제 신고용 파일 저장<div class="muted">열려 있는 망도 페이지의 글자 정보를 다운로드/현장망도/진단 폴더에 저장 → PC로 옮겨 Claude에게 전달</div></div><button class="btn" onclick="saveDiag()">저장</button></div>
     <input type="checkbox" id="s-words" hidden>
   </details>
   <div class="card">
@@ -383,7 +383,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 <div class="modal" id="m-xp"><div class="box" style="max-width:520px">
   <h3>손상 표시된 망도 PDF로 내보내기</h3><div id="xp-info" class="muted" style="margin-bottom:10px"></div>
   <div style="display:flex;flex-direction:column;gap:8px"><button class="btn" id="xp-cur">지금 페이지만</button><button class="btn pri" id="xp-dmg">손상 있는 페이지만</button><button class="btn" id="xp-all">전체</button></div>
-  <div class="muted" style="margin-top:8px">저장 위치: 다운로드/인스펙맵/현장/시설물</div>
+  <div class="muted" style="margin-top:8px">저장 위치: 다운로드/현장망도/현장/시설물</div>
   <div class="acts"><button class="btn" onclick="closeModal('m-xp')">닫기</button></div>
 </div></div>
 <div class="modal" id="m-bk"><div class="box" style="max-width:520px">
@@ -424,7 +424,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 
 <script>
 'use strict';
-const VERSION = '1.40.1';
+const VERSION = '1.41.0';
 const NATIVE = !!(window.Android && window.Android.begin);
 const $ = s => document.querySelector(s);
 const TYPES = ['금회','기존','변경','보수','삭제','일반'];
@@ -537,7 +537,7 @@ function show(v){if(v==='shot')v='list';view=v;document.body.classList.toggle('m
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 function renderHeader(){const s=curSess();
-  $('#hdr').innerHTML=s?`${esc(s.facility)}<small>${esc(s.site)} · ${esc(s.inspector)}</small>`:'인스펙맵';}
+  $('#hdr').innerHTML=s?`${esc(s.facility)}<small>${esc(s.site)} · ${esc(s.inspector)}</small>`:'현장망도';}
 
 /* v1.40: NAS를 설정했을 때만 사진에 보냄(✓)/신규 표시 */
 var NAS_ON=false;
@@ -590,11 +590,11 @@ function downloadBlob(blob,name){const u=URL.createObjectURL(blob);const a=docum
 
 /* ---------- 앱(안드로이드) 폴더 저장 ---------- */
 const sessDir=s=>`${safe(s.site)}/${safe(s.facility)}/${safe(s.inspector)}`;   /* v1.39 이전 폴더(옛 사진 찾기용) */
-/* v1.39: 사진·촬영기록 폴더 = 인스펙맵/현장/시설물 (NAS도 보낼 폴더/현장/시설물). 파일 이름에 시설물_조사자_번호가 있어 섞이지 않음 */
+/* v1.39: 사진·촬영기록 폴더 = 현장망도/현장/시설물 (NAS도 보낼 폴더/현장/시설물). 파일 이름에 시설물_조사자_번호가 있어 섞이지 않음 */
 const photoDir=s=>`${safe(s.site)}/${safe(s.facility)}`;
 const recDir=(r,s)=>r.dir||(sessDir(s)+'/사진');
 function b64of(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob);});}
-/* ---------- v1.39 사용 기록(앱 개선용): 기기별, 태블릿에만 저장 (다운로드/인스펙맵/_사용기록/날짜_기기.jsonl). 사진·망도·위치는 안 남김 ---------- */
+/* ---------- v1.39 사용 기록(앱 개선용): 기기별, 태블릿에만 저장 (다운로드/현장망도/_사용기록/날짜_기기.jsonl). 사진·망도·위치는 안 남김 ---------- */
 const ULOG_ON=()=>settings.ulog!==false;
 function devId(){let d=LS.get('devId','');if(!d){d='탭-'+Math.random().toString(16).slice(2,6).toUpperCase();LS.set('devId',d);}return d;}
 const ulDay=t=>{const d=new Date(t);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');};
@@ -796,18 +796,18 @@ async function runExport(list,zipName){if(!list.length){toast('내보낼 조사�
     if(navigator.canShare&&isIOS){try{const f=new File([zip],name,{type:'application/zip'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return;}}catch(e){if(e.name==='AbortError')return;}}
     if(NATIVE){$('#pg-msg').textContent='파일로 저장 중…';openModal('m-prog');
       try{await nativeWrite('내보내기',name,zip,'application/zip');}finally{closeModal('m-prog');}
-      toast(`다운로드/인스펙맵/내보내기/${name} 저장 (${(zip.size/1048576).toFixed(1)}MB)`,5000);return;}
+      toast(`다운로드/현장망도/내보내기/${name} 저장 (${(zip.size/1048576).toFixed(1)}MB)`,5000);return;}
     downloadBlob(zip,name);toast(`${name} 저장 (${(zip.size/1048576).toFixed(1)}MB)`,3500);
   }catch(err){closeModal('m-prog');toast('내보내기 실패: '+err.message,5000);console.error(err);}}
 function exportSess(s){if(!s){toast('조사를 먼저 선택하세요');return;}runExport([s],`${safe(s.facility)}_${safe(s.inspector)}_${stampName()}`);}
-function exportAll(){runExport(sessions,`인스펙맵_전체_${stampName()}`);}
+function exportAll(){runExport(sessions,`현장망도_전체_${stampName()}`);}
 
 /* ---------- 설정 ---------- */
 function renderSet(){settings.showWords=false;renderNas();renderUlog();$('#s-automenu').checked=settings.autoMenu!==false;$('#s-labels').checked=settings.showLabels!==false;$('#s-words').checked=!!settings.showWords;$('#s-pen').value=settings.penMode||'auto';$('#s-insp').textContent=settings.inspector||'-';$('#ver2').textContent=VERSION+(NATIVE?' (앱)':' (웹)');renderUpd();$('#s-cam').value=settings.camMode;$('#row-cam').classList.toggle('hide',!NATIVE);$('#s-overlay').checked=settings.overlay;$('#s-dl').checked=settings.autoDl;$('#s-detail').checked=settings.detail;$('#s-digits').value=String(settings.digits);
   loadPresetFields();
   $('#ver').textContent=VERSION+(NATIVE?' (앱)':' (웹)');
   $('#row-dl').classList.toggle('hide',NATIVE);$('#webInfo').classList.toggle('hide',NATIVE);
-  $('#nativeInfo').innerHTML=NATIVE?'사진과 촬영기록은 촬영할 때마다 <b>내 파일 &gt; 다운로드 &gt; 인스펙맵 &gt; 현장 &gt; 시설물</b> 폴더에 바로 저장됩니다(손상 표시 백업은 그 안 _백업 폴더). PC에 USB로 연결해 이 폴더를 복사하면 됩니다.<br>앱을 삭제해도 이 폴더의 사진은 남지만, 앱 안의 기록 목록은 지워집니다.':'';
+  $('#nativeInfo').innerHTML=NATIVE?'사진과 촬영기록은 촬영할 때마다 <b>내 파일 &gt; 다운로드 &gt; 현장망도 &gt; 현장 &gt; 시설물</b> 폴더에 바로 저장됩니다(손상 표시 백업은 그 안 _백업 폴더). PC에 USB로 연결해 이 폴더를 복사하면 됩니다.<br>앱을 삭제해도 이 폴더의 사진은 남지만, 앱 안의 기록 목록은 지워집니다.':'';
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{
     $('#storeInfo').textContent=`사용 ${(e.usage/1048576).toFixed(0)}MB / 가능 ${(e.quota/1073741824).toFixed(1)}GB`;});
   const ss=[...sessions].sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));const sel=$('#s-sess');
@@ -826,7 +826,7 @@ async function saveDiag(){if(!curD){toast('망도를 먼저 여세요');return;}
   const raw=curD.pages[curPage].words||null;let orig=raw;if(!orig&&curD.pages[curPage].wfile){try{orig=await (await fetch('https://appassets.androidplatform.net/drawings/'+curD.pages[curPage].wfile)).json();}catch(e){}}
   const data=JSON.stringify({app:VERSION,drawing:curD.name,page:curPage+1,size:[curD.pages[curPage].w,curD.pages[curPage].h],words:orig||ws,labels:ls},null,0);
   const name=`${safe(curD.name)}_p${curPage+1}_글자정보.json`;
-  if(NATIVE){try{await nativeWrite('진단',name,new Blob([data],{type:'application/json'}),'application/json');toast('다운로드/인스펙맵/진단/'+name+' 저장',4000);}catch(e){toast('저장 실패: '+e.message,4000);}}
+  if(NATIVE){try{await nativeWrite('진단',name,new Blob([data],{type:'application/json'}),'application/json');toast('다운로드/현장망도/진단/'+name+' 저장',4000);}catch(e){toast('저장 실패: '+e.message,4000);}}
   else downloadBlob(new Blob([data],{type:'application/json'}),name);}
 function exportSel(){const x=selSess();if(!x){toast('구조물이 없습니다');return;}exportSess(x);}
 async function delSel(){const x=selSess();if(!x)return;await delSess(x);renderSet();}
@@ -920,7 +920,7 @@ async function bkBody(d){const ms=await byIndex('marks','did',d.id);const l=dLoc
   return JSON.stringify({kind:'inspecmap-backup',ver:1,drawing:{id:d.id,name:d.name,site:l.site,fac:l.fac,pages:(d.pages||[]).map(pg),hidden:(d.hidden||[]).map(pg)},marks:ms,sessions:ss,records:recs});}
 async function bkWrite(d,nas){if(!NATIVE&&!window.__nasTest)return 'skip';const body=await bkBody(d);const h=strHash(body);let st='same';
   const wrap=()=>new Blob([body.slice(0,-1)+`,"saved":"${nowStr()}","app":"${VERSION}","dev":"${devId()}"}`],{type:'application/json'});
-  if(LS.get('bk.h.'+d.id,'')!==h){try{if(NATIVE)await nativeWrite(bkDir(d),bkName(d),wrap(),'application/json');LS.set('bk.h.'+d.id,h);st='local';}catch(e){return 'ERR:'+e.message;}}
+  if(LS.get('bk.h2.'+d.id,'')!==h){try{if(NATIVE)await nativeWrite(bkDir(d),bkName(d),wrap(),'application/json');LS.set('bk.h2.'+d.id,h);st='local';}catch(e){return 'ERR:'+e.message;}}
   if(nas&&LS.get('bk.n.'+d.id,'')!==h){const r=Android.davUploadTo?await davCall('davUploadTo',bkDir(d),bkDir(d),bkName(d)):'ERR:앱 업데이트 필요';if(r!=='OK')return r;LS.set('bk.n.'+d.id,h);st='nas';}
   return st;}
 var bkTimer=null,bkBusy=false;
@@ -938,7 +938,7 @@ async function bkLoad(src){const d=curD;let t='';
   if(src==='nas'){toast('NAS에서 찾는 중…',1200);const r=await davCall('davGetText',bkDir(d),bkName(d));if(r==='NONE'){toast('NAS에 이 망도 백업이 없습니다',2200);return;}if(!r.startsWith('OK:')){toast(r.replace(/^ERR:/,''),3000);return;}t=r.slice(3);}
   else if(src==='tab'){t=Android.readText(bkDir(d),bkName(d));if(!t){toast('태블릿에서 이 망도 백업을 찾지 못했습니다 (앱을 다시 설치했다면 NAS나 파일 고르기를 쓰세요)',3500);return;}}
   else{t=await new Promise(res=>{bkPickWait=res;if(NATIVE)Android.pickTextFile();else{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>res(i.files[0]?await i.files[0].text():'');i.click();}});if(!t)return;}
-  let b;try{b=JSON.parse(t);}catch(_){toast('백업 파일 형식이 아닙니다',2200);return;}if(!b||b.kind!=='inspecmap-backup'){toast('인스펙맵 백업 파일이 아닙니다',2200);return;}
+  let b;try{b=JSON.parse(t);}catch(_){toast('백업 파일 형식이 아닙니다',2200);return;}if(!b||b.kind!=='inspecmap-backup'){toast('현장망도 백업 파일이 아닙니다',2200);return;}
   const nm=(b.marks||[]).length,np=(b.drawing.pages||[]).length;const warn=b.drawing.name!==d.name?`\n⚠ 망도 이름이 다릅니다: 백업 "${b.drawing.name}"`:'';
   if(!await confirmBox(`백업 저장: ${b.saved||'-'}\n손상 표시 ${nm}개 · ${np}페이지 · 사진 기록 ${(b.records||[]).length}개${warn}\n\n이 망도의 지금 손상 표시(${marks.length}개)를 백업 내용으로 바꿀까요?`,'불러오기'))return;
   closeModal('m-bk');await bkRestore(d,b);}
@@ -955,7 +955,7 @@ async function bkRestore(d,b){
     (b.marks||[]).forEach(m=>{const x=Object.assign({},m,{did:d.id});const ls=sessions.find(z=>z.site===b.drawing.site&&z.facility===b.drawing.fac);if(ls)x.sid=ls.id;if(x.page>=d.pages.length)return;t.objectStore('marks').put(x);});
     (b.records||[]).forEach(r=>{if(have.has(r.id))return;t.objectStore('records').put(Object.assign({},r,{did:d.id,sid:sidOf(r)}));});
     t.objectStore('drawings').put(d);});
-  LS.set('bk.h.'+d.id,'');undoStack.length=0;redoStack.length=0;ulog('restore',{n:(b.marks||[]).length});toast(`백업 불러옴 – 손상 표시 ${(b.marks||[]).length}개`,2500);await openDrawing(d.id,Math.min(curPage,d.pages.length-1));}
+  LS.set('bk.h2.'+d.id,'');undoStack.length=0;redoStack.length=0;ulog('restore',{n:(b.marks||[]).length});toast(`백업 불러옴 – 손상 표시 ${(b.marks||[]).length}개`,2500);await openDrawing(d.id,Math.min(curPage,d.pages.length-1));}
 /* ---------- v1.40 손상 표시된 망도 PDF 내보내기 (페이지 그림 + 손상·글씨·받침표, 화면에 맞춘 크기와 같은 글자·선 굵기) ---------- */
 function loadImgUrl(u){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('그림 불러오기 실패'));im.src=u;});}
 function pageSvgFor(i,EXS){const keep={pg:curPage,sel:selMark,s:mv.s};let inner='';
@@ -994,7 +994,7 @@ async function pdfExport(which){const d=curD;closeModal('m-xp');flushInk();hideQ
     $('#pg-msg').textContent='파일로 저장 중…';const pdf=makePdf(out);const l=dLoc(d);const name=`${safe(d.name)}_손상표시${which==='cur'?'_'+safe(pageNo(d,curPage))+'p':''}_${stampName()}.pdf`;
     ulog('pdf',{n:idx.length,which});
     if(NATIVE){const dir=`${safe(l.site)}/${safe(l.fac)}`;await nativeWrite(dir,name,pdf,'application/pdf');closeModal('m-prog');
-      toast(`다운로드/인스펙맵/${l.site}/${l.fac}/${name} 저장 (${(pdf.size/1048576).toFixed(1)}MB)`,5000);
+      toast(`다운로드/현장망도/${l.site}/${l.fac}/${name} 저장 (${(pdf.size/1048576).toFixed(1)}MB)`,5000);
       if(nasOk()&&nasCfg().url&&await confirmBox('NAS에도 보낼까요?\n(보낼 폴더/현장/시설물)','보내기')){const r=await davCall('davUploadTo',dir,dir,name);toast(r==='OK'?'NAS로 보냄':r.replace(/^ERR:/,''),2500);}}
     else{closeModal('m-prog');downloadBlob(pdf,name);}}
   catch(e){closeModal('m-prog');toast('PDF 만들기 실패: '+(e&&e.message||e),4000);}
@@ -1078,7 +1078,7 @@ function inputBox(title,val,ph){return new Promise(r=>{$('#ib-title').textConten
   const done=v=>{closeModal('m-in');r(v);};$('#ib-ok').onclick=()=>done(i.value.trim()||null);$('#ib-no').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')done(i.value.trim()||null);};});}
 const badName=n=>/[\\/:*?"<>|]/.test(n);
 
-async function renderBrowse(){await loadFolders();updFolderUp();if(view==='map')$('#hdr').innerHTML=`인스펙맵<small>조사자 ${esc(settings.inspector||'-')}</small>`;const all=await dbAll('drawings');const path=fPath(curFolder);
+async function renderBrowse(){await loadFolders();updFolderUp();if(view==='map')$('#hdr').innerHTML=`현장망도<small>조사자 ${esc(settings.inspector||'-')}</small>`;const all=await dbAll('drawings');const path=fPath(curFolder);
   $('#crumbs').innerHTML=`<a data-f="">📂 전체</a>`+path.map(f=>` › <a data-f="${f.id}">${esc(f.name)}</a>`).join('');
   $('#crumbs').querySelectorAll('a').forEach(a=>a.onclick=()=>{curFolder=a.dataset.f||null;LS.set('map.folder',curFolder);renderBrowse();});
   const subs=fChildren(curFolder),dws=all.filter(d=>(d.folderId||null)===(curFolder||null)).sort(byName);
