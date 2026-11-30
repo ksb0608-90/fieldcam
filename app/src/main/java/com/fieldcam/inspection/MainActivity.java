@@ -1103,11 +1103,18 @@ public class MainActivity extends Activity {
         /** 다운로드/인스펙맵/{dir}/{name} 파일을 NAS 보낼 폴더/{dir}/{name} 로 올림 (폴더는 없으면 만듦) */
         @JavascriptInterface
         public void davUpload(final String reqId, final String dir, final String name) {
+            davUploadTo(reqId, dir, dir, name);
+        }
+
+        /** v1.39: 태블릿 다운로드/인스펙맵/{localDir}/{name} → NAS 보낼 폴더/{remoteDir}/{name} */
+        @JavascriptInterface
+        public void davUploadTo(final String reqId, final String localDir, final String remoteDir, final String name) {
             final String q = JSONObject.quote(reqId);
+            final String dir = remoteDir;
             davExec.execute(() -> {
                 String res;
                 try {
-                    Uri src = findFile(relPath(dir), name);
+                    Uri src = findFile(relPath(localDir), name);
                     if (src == null) throw new Exception("태블릿 폴더에 사진 파일 없음");
                     byte[] data;
                     try (InputStream in = getContentResolver().openInputStream(src)) {

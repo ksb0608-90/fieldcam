@@ -243,7 +243,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
     <select id="listFilter"><option value="">전체 구분</option></select>
     <span class="muted" id="listCount"></span>
     <span style="flex:1"></span>
-    <button class="btn" id="nasBtn" onclick="nasSend(true)">NAS로 보내기</button><button class="btn pri" onclick="exportSess(curSess())">내보내기(ZIP)</button>
+    <button class="btn" id="nasSelBtn" onclick="nasPickSend()">골라서 보내기</button><button class="btn" id="nasBtn" onclick="nasTabSend()">NAS로 보내기</button><button class="btn pri" onclick="exportSess(curSess())">내보내기(ZIP)</button>
   </div>
   <div id="listBody"></div>
 </section>
@@ -278,7 +278,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   </div>
   <div class="card" id="nasCard">
     <div class="lbl" style="margin-top:0">NAS로 사진 보내기 (WebDAV)</div>
-    <div class="muted">사진을 NAS 폴더로 보냄: 보낼 폴더/현장/시설물/조사자/사진/파일. 촬영기록 CSV·망도는 보내지 않음</div>
+    <div class="muted">사진을 NAS 폴더로 보냄: 보낼 폴더/현장/시설물/사진파일. 촬영기록 CSV·망도는 보내지 않음</div>
     <div class="sw"><div>NAS 주소</div><input id="nas-url" style="width:60%" placeholder="https://○○○.synology.me:3383" autocomplete="off"></div>
     <div class="sw"><div>보낼 폴더<div class="muted"><span id="nas-folder-t">아직 안 고름</span></div></div><button class="btn" onclick="nasPick()">폴더 고르기</button><input id="nas-folder" type="hidden"></div>
     <div class="sw"><div>계정</div><input id="nas-user" style="width:60%" autocomplete="off"></div>
@@ -377,6 +377,11 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 <div class="updbar" id="updBar"><span class="t" id="upd-txt"></span><button class="btn" onclick="startUpd()" style="background:#fff;color:#027a48">업데이트</button><button class="btn" onclick="$('#updBar').classList.remove('on')" style="background:transparent;color:#fff">나중에</button></div>
 
 <!-- 입력창 -->
+<div class="modal" id="m-nassel"><div class="box" style="max-width:520px">
+  <h3>NAS로 보낼 시설물 고르기</h3><div class="muted" style="margin-bottom:6px">안 보낸 사진이 있는 시설물만 나옴 · 보낼 폴더/현장/시설물 로 들어감</div>
+  <div id="ns-list" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px"></div>
+  <div class="acts"><button class="btn" onclick="closeModal('m-nassel')">닫기</button><button class="btn" id="ns-all">모두 선택/해제</button><span style="flex:1"></span><button class="btn pri" id="ns-ok">보내기</button></div>
+</div></div>
 <div class="modal" id="m-nasdir"><div class="box" style="max-width:520px">
   <h3>보낼 폴더 고르기</h3><div id="nd-crumb" class="muted" style="margin-bottom:6px"></div>
   <div id="nd-list" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
@@ -405,7 +410,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 
 <script>
 'use strict';
-const VERSION = '1.39.1';
+const VERSION = '1.39.2';
 const NATIVE = !!(window.Android && window.Android.begin);
 const $ = s => document.querySelector(s);
 const TYPES = ['금회','기존','변경','보수','삭제','일반'];
@@ -564,7 +569,10 @@ function downloadBlob(blob,name){const u=URL.createObjectURL(blob);const a=docum
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
 
 /* ---------- 앱(안드로이드) 폴더 저장 ---------- */
-const sessDir=s=>`${safe(s.site)}/${safe(s.facility)}/${safe(s.inspector)}`;
+const sessDir=s=>`${safe(s.site)}/${safe(s.facility)}/${safe(s.inspector)}`;   /* v1.39 이전 폴더(옛 사진 찾기용) */
+/* v1.39: 사진·촬영기록 폴더 = 인스펙맵/현장/시설물 (NAS도 보낼 폴더/현장/시설물). 파일 이름에 시설물_조사자_번호가 있어 섞이지 않음 */
+const photoDir=s=>`${safe(s.site)}/${safe(s.facility)}`;
+const recDir=(r,s)=>r.dir||(sessDir(s)+'/사진');
 function b64of(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob);});}
 /* ---------- v1.39 사용 기록(앱 개선용): 기기별, 태블릿에만 저장 (다운로드/인스펙맵/_사용기록/날짜_기기.jsonl). 사진·망도·위치는 안 남김 ---------- */
 const ULOG_ON=()=>settings.ulog!==false;
@@ -595,9 +603,9 @@ async function nativeWrite(dir,name,blob,mime){
   try{for(let o=0;o<blob.size;o+=CH){const r=Android.append(id,await b64of(blob.slice(o,o+CH)));if(r!=='OK')throw new Error(r);}}
   finally{const r=Android.end(id);if(r!=='OK')throw new Error(r);}}
 async function writeCsv(s){if(!NATIVE||!s)return;const recs=(await recsOf(s.id)).sort((a,b)=>a.no-b.no);
-  await nativeWrite(sessDir(s),`촬영기록_${safe(s.facility)}_${safe(s.inspector)}.csv`,new Blob([csvOf(s,recs)],{type:'text/csv'}),'text/csv');}
+  await nativeWrite(photoDir(s),`촬영기록_${safe(s.facility)}_${safe(s.inspector)}.csv`,new Blob([csvOf(s,recs)],{type:'text/csv'}),'text/csv');}
 async function nativeSavePhoto(s,r,blob){if(!NATIVE)return;
-  try{await nativeWrite(sessDir(s)+'/사진',r.file,blob,'image/jpeg');await writeCsv(s);if(typeof nasKick==='function')nasKick(5000);}
+  try{await nativeWrite(recDir(r,s),r.file,blob,'image/jpeg');await writeCsv(s);if(typeof nasKick==='function')nasKick(5000);}
   catch(e){console.error(e);toast('⚠ 폴더 저장 실패: '+e.message+'\n(앱 안에는 저장됨 · 내보내기로 받으세요)',6000);}}
 window.onAndroidBack=()=>{if($('#pv').classList.contains('on')){pvClose();return true;}if(kpT){kpClose();return true;}const m=document.querySelector('.modal.on');if(m){if(m.id!=='m-prog')m.classList.remove('on');return true;}
   if($('#qmenu').classList.contains('on')){hideQMenu();return true;}
@@ -613,6 +621,7 @@ async function saveCapture(file,ctx,quiet){ctx=ctx||form;const s=curSess();
   if(img.close)img.close();
   const s2=Object.assign({},s,{nextPhoto:s.nextPhoto+1,count:(s.count||0)+1,updated:r.time});
   if(r.type==='금회'){const d=parseInt(r.dmg,10);if(!isNaN(d)&&d>=s.nextDmg)s2.nextDmg=d+1;}
+  if(NATIVE)r.dir=photoDir(s);
   await tx(['records','photos','sessions'],'readwrite',t=>{t.objectStore('photos').put(blob,r.id);t.objectStore('records').put(r);t.objectStore('sessions').put(s2);});
   Object.assign(s,s2);
   if(NATIVE) await nativeSavePhoto(s,r,blob); else if(settings.autoDl) downloadBlob(blob,r.file);
@@ -707,7 +716,7 @@ $('#mr-del').onclick=async()=>{const r=editRec;if(!await confirmBox(`${r.file}\n
     if(s){s.count=Math.max(0,(s.count||1)-1);t.objectStore('sessions').put(s);}});
   if(r.markId){const m=await dbGet('marks',r.markId);if(m){m.photoNos=(m.photoNos||[]).filter(n=>n!==r.no);await dbPut('marks',m);}}
   closeModal('m-rec');toast('삭제됨');
-  if(NATIVE&&s){try{Android.remove(sessDir(s)+'/사진',r.file);await writeCsv(s);}catch(e){toast('⚠ 폴더 반영 실패: '+e.message,5000);}}
+  if(NATIVE&&s){try{Android.remove(recDir(r,s),r.file);await writeCsv(s);}catch(e){toast('⚠ 폴더 반영 실패: '+e.message,5000);}}
   show(view);};
 $('#mr-reshoot').onclick=()=>{$('#cam2').value='';$('#cam2').click();};
 $('#cam2').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f||!editRec)return;const r=editRec;const s=sessions.find(x=>x.id===r.sid);
@@ -813,7 +822,10 @@ async function nasPending(){return (await dbAll('records')).filter(r=>!r.nas&&r.
 async function renderNas(){const card=$('#nasCard');if(!nasOk()){card.style.display='none';$('#nasBtn').style.display='none';return;}
   const c=nasCfg();$('#nas-url').value=c.url||'';$('#nas-folder').value=c.folder||'';$('#nas-folder-t').textContent=c.folder?'NAS › '+c.folder.split('/').filter(Boolean).join(' › '):'아직 안 고름';$('#nas-user').value=c.user||'';$('#nas-pass').value='';
   $('#nas-pass').placeholder=c.hasPass?'저장됨 (바꿀 때만 입력)':'';$('#s-nasauto').checked=!!settings.nasAuto;
-  const n=(await nasPending()).length;$('#nas-pend').textContent=n;$('#nasBtn').textContent=`NAS로 보내기${n?' ('+n+')':''}`;$('#nasBtn').style.display=c.url?'':'none';
+  const pend=await nasPending();const n=pend.length;$('#nas-pend').textContent=n;
+  /* 사진 탭: 시설물 안에서는 그 시설물만, 그 위(전체·현장)에서는 전체 + [골라서 보내기] */
+  const sid=listSel&&listSel.sid&&listSel.sid!=='*'?listSel.sid:null;const k=sid?pend.filter(r=>r.sid===sid).length:n;
+  if(!nasProg)$('#nasBtn').textContent=(sid?'이 시설물 NAS로 보내기':'전체 NAS로 보내기')+(k?` (${k})`:'');$('#nasBtn').style.display=c.url?'':'none';$('#nasSelBtn').style.display=c.url&&!sid?'':'none';
   $('#nas-last').textContent=settings.nasLast?'마지막 보냄: '+settings.nasLast:'';}
 /* v1.38: 보낼 폴더 고르기 – NAS 폴더를 눌러 들어가서 [여기로 보내기] */
 let ndPath=[];
@@ -843,14 +855,14 @@ async function nasSaveTest(){if(!nasOk())return toast('앱에서만 됩니다');
   msg.textContent='연결 확인 중…';msg.style.color='';const r=await davCall('davTest');
   if(r==='OK'){msg.textContent='✓ 연결됨';msg.style.color='#079455';}else{msg.textContent=r.replace(/^ERR:/,'');msg.style.color='#d92d20';}renderNas();}
 /* manual: 버튼(와이파이 아니면 물어봄) / 자동: 설정 켜짐 + 와이파이일 때만 */
-async function nasSend(manual){try{await nasSend0(manual);}catch(e){nasBusy=false;nasProg=null;toast('NAS 보내기 오류: '+(e&&e.message||e),4000);renderNas();}}
-async function nasSend0(manual){if(!nasOk()){if(manual)toast('앱에서만 됩니다');return;}if(nasBusy){if(manual)toast(nasProg?`NAS로 보내는 중입니다 (${nasProg.ok}/${nasProg.n})`:'보내는 중입니다',1800);return;}
+async function nasSend(manual,sids){try{await nasSend0(manual,sids);}catch(e){nasBusy=false;nasProg=null;toast('NAS 보내기 오류: '+(e&&e.message||e),4000);renderNas();}}
+async function nasSend0(manual,sids){if(!nasOk()){if(manual)toast('앱에서만 됩니다');return;}if(nasBusy){if(manual)toast(nasProg?`NAS로 보내는 중입니다 (${nasProg.ok}/${nasProg.n})`:'보내는 중입니다',1800);return;}
   const c=nasCfg();if(!c.url){if(manual){toast('설정에서 NAS 주소·계정을 먼저 넣으세요',2500);show('set');}return;}
   if(!manual&&!(settings.nasAuto&&Android.isWifi()))return;
   if(manual&&!Android.isWifi()&&!await confirmBox('와이파이에 연결되어 있지 않습니다.\n모바일 데이터로 보낼까요?','보내기'))return;
-  const list=(await nasPending()).sort((a,b)=>a.no-b.no);if(!list.length){if(manual)toast('보낼 사진이 없습니다 (모두 보냄)',1800);return;}
+  const list=(await nasPending()).filter(r=>!sids||sids.includes(r.sid)).sort((a,b)=>a.no-b.no);if(!list.length){if(manual)toast('보낼 사진이 없습니다 (모두 보냄)',1800);return;}
   nasBusy=true;let ok=0,err='';nasProg={ok:0,n:list.length};nasShowProg();if(manual)toast(`NAS로 사진 ${list.length}장 보내기 시작`,1500);
-  try{for(const r of list){const s=sessions.find(x=>x.id===r.sid);const res=await davCall('davUpload',sessDir(s)+'/사진',r.file);
+  try{for(const r of list){const s=sessions.find(x=>x.id===r.sid);const res=Android.davUploadTo?await davCall('davUploadTo',recDir(r,s),photoDir(s),r.file):await davCall('davUpload',recDir(r,s),r.file);
       if(res==='OK'){const cur=await dbGet('records',r.id);if(cur){cur.nas=Date.now();await dbPut('records',cur);}ok++;nasProg.ok=ok;nasShowProg();}
       else{err=res.replace(/^ERR:/,'');if(!/파일 없음/.test(err))break;}}}
   catch(e){err=String(e&&e.message||e);}
@@ -858,6 +870,14 @@ async function nasSend0(manual){if(!nasOk()){if(manual)toast('앱에서만 됩�
   if(ok){settings.nasLast=`${nowStr()} · ${ok}장`;LS.set('settings',settings);}
   if(err)toast(`NAS 보내기 ${ok}장 완료, 중단: ${err}`,5000);else if(ok)toast(`NAS로 사진 ${ok}장 보냄`,2200);
   renderNas();}
+function nasTabSend(){const sid=listSel&&listSel.sid&&listSel.sid!=='*'?listSel.sid:null;nasSend(true,sid?[sid]:null);}
+/* 골라서 보내기: 안 보낸 사진이 있는 시설물 목록에서 체크 */
+async function nasPickSend(){const pend=await nasPending();const by={};pend.forEach(r=>{by[r.sid]=(by[r.sid]||0)+1;});
+  const ss=sessions.filter(x=>by[x.id]).sort((a,b)=>(a.site+a.facility).localeCompare(b.site+b.facility));if(!ss.length){toast('보낼 사진이 없습니다 (모두 보냄)',1800);return;}
+  const L=$('#ns-list');L.innerHTML=ss.map(x=>`<label class="sw" style="cursor:pointer"><div><b>${esc(x.facility)}</b><div class="muted">${esc(x.site)} · ${esc(x.inspector)}</div></div><span>${by[x.id]}장 <input type="checkbox" value="${x.id}" checked style="width:24px;height:24px;vertical-align:middle"></span></label>`).join('');
+  openModal('m-nassel');}
+$('#ns-ok').onclick=()=>{const ids=[...$('#ns-list').querySelectorAll('input:checked')].map(i=>i.value);closeModal('m-nassel');if(!ids.length){toast('고른 시설물이 없습니다');return;}nasSend(true,ids);};
+$('#ns-all').onclick=()=>{const bs=[...$('#ns-list').querySelectorAll('input')];const on=bs.some(b=>!b.checked);bs.forEach(b=>b.checked=on);};
 function nasKick(ms){if(!nasOk()||!settings.nasAuto)return;clearTimeout(nasTimer);nasTimer=setTimeout(()=>nasSend(false),ms||3000);}
 window.onNetChange=w=>{if(w)nasKick(4000);};
 $('#s-ulog').onchange=()=>{settings.ulog=$('#s-ulog').checked;LS.set('settings',settings);renderUlog();};
