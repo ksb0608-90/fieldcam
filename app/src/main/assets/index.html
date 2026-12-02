@@ -130,6 +130,19 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 .mapbody{flex:1;display:flex;min-height:0}
 .side{width:230px;flex:none;overflow:auto;background:#f8fafc;border-right:1px solid var(--line);display:none;padding:6px}
 #v-map.sideon .side{display:block}
+.pph{width:286px;flex:none;overflow:auto;background:#f8fafc;border-left:1px solid var(--line);display:none;padding:6px 8px}
+#v-map.pphon .pph{display:block}
+#v-map.pphon #pphBtn{background:#e6f1fb;border-color:#185fa5;color:#0c447c}
+.pph-h{display:flex;align-items:center;gap:6px;justify-content:space-between;position:sticky;top:-6px;background:#f8fafc;padding:6px 0;z-index:1}
+.pph-h b{font-size:15px}.pph-h .btn{min-height:40px;font-size:14px;padding:4px 10px}
+.pph-g{font-size:13px;font-weight:700;color:var(--pri);margin:10px 0 4px}
+.pph-l{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pph-c{border:2px solid transparent;border-radius:8px;padding:3px;background:#fff;cursor:pointer;font-size:14px;line-height:1.3}
+.pph-c.on{border-color:#ef9f27;background:#fff7e6}
+.pph-c img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:5px;background:#e4e7ec}
+.pph-c .n{color:var(--mut);font-size:12px}
+.pph-e{color:var(--mut);font-size:14px;padding:20px 4px;text-align:center}
+@media (orientation:portrait){.pph{width:190px}.pph-l{grid-template-columns:1fr}.pph-h{flex-wrap:wrap}}
 .side .sh{font-weight:700;font-size:14px;color:var(--pri);padding:10px 4px 4px;position:sticky;top:-6px;background:#f8fafc;z-index:1}
 .side .sp{border:2px solid transparent;border-radius:8px;padding:3px;margin-bottom:6px;cursor:pointer;background:#fff}
 .side .sp.on{border-color:var(--acc)}
@@ -223,6 +236,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
     </div>
     <span class="sep"></span>
     <button class="btn" onclick="fitView()" title="전체 보기">⤢</button>
+    <button class="btn" id="pphBtn" onclick="togglePph()" title="이 페이지에서 찍은 사진">📷 <span id="pphN">0</span></button>
   </div>
   <div class="mapbody">
     <aside class="side" id="mapSide"></aside>
@@ -230,6 +244,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
       <div id="mapStage" class="hide"><img id="mapImg" alt=""><svg id="mapSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
       <div class="mapempty hide" id="mapEmpty"></div>
     </div>
+    <aside class="pph" id="pphPane"><div class="pph-h"><b id="pphT">사진</b><button class="btn" id="pphAllBtn" onclick="pphToggleAll()">이 망도 전체</button></div><div id="pphBody"></div></aside>
   </div>
   <input type="file" id="mapFile" accept="image/*" multiple class="hide">
 </section>
@@ -424,7 +439,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 
 <script>
 'use strict';
-const VERSION = '1.41.0';
+const VERSION = '1.42.0';
 const NATIVE = !!(window.Android && window.Android.begin);
 const $ = s => document.querySelector(s);
 const TYPES = ['금회','기존','변경','보수','삭제','일반'];
@@ -1128,7 +1143,7 @@ const blankSrc=p=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://w
 /* 페이지 번호(라벨): 원래 PDF 페이지는 처음 번호 그대로, 앱에서 넣은 페이지는 앞 페이지 번호-1, -2 … */
 function pageNo(d,i){const p=d&&d.pages[i];return p?(p.no||String(i+1)):'';}
 const recPno=r=>r.pno||(r.page?String(r.page):'');
-async function renderMap(keepView){const d=curD;if(d&&d.pages[curPage])setTimeout(()=>structMask(d,curPage),400);$('#v-map').classList.toggle('viewing',!!d);document.body.classList.toggle('mapview',view==='map'&&!!d);$('#mapStage').classList.toggle('hide',!d);$('#mapEmpty').classList.add('hide');
+async function renderMap(keepView){const d=curD;pphKick();if(d&&d.pages[curPage])setTimeout(()=>structMask(d,curPage),400);$('#v-map').classList.toggle('viewing',!!d);document.body.classList.toggle('mapview',view==='map'&&!!d);$('#mapStage').classList.toggle('hide',!d);$('#mapEmpty').classList.add('hide');
   if(!d){renderBrowse();return;}
   renderPenBar();
   if(curPage>=d.pages.length)curPage=0;
@@ -1141,6 +1156,36 @@ async function renderMap(keepView){const d=curD;if(d&&d.pages[curPage])setTimeou
   drawMarks();renderSide();pageWords(d,curPage);}
 const sideK=()=>innerHeight>innerWidth?'side.p':'side.l';
 let sideOn=LS.get(sideK(),innerHeight<=innerWidth),sideKey='',thumbUrls={};
+/* ---------- v1.42 망도 화면: 이 페이지 사진 창 ---------- */
+let pphOn=!!LS.get('pph.on',false),pphAll=false,pphSel='',pphT=0,pphList=[];
+function togglePph(){pphOn=!pphOn;LS.set('pph.on',pphOn);pphSel='';$('#v-map').classList.toggle('pphon',pphOn);ulog('pph',{on:pphOn});renderPph();}
+function pphToggleAll(){pphAll=!pphAll;pphSel='';renderPph();}
+function pphKick(){clearTimeout(pphT);pphT=setTimeout(renderPph,250);}
+function pphCap(r){const sz=[r.w&&('폭 '+r.w),r.l&&('L '+r.l),r.b&&('B '+r.b),r.n&&(r.n+'개소')].filter(Boolean).join(' ');
+  const head=r.dmg?('#'+r.dmg+' '+(r.content||'')):(r.type&&r.type!=='일반'?r.type+' '+(r.content||''):(r.content||'일반'));return {head:head.trim(),sz};}
+async function renderPph(){const d=curD;$('#v-map').classList.toggle('pphon',pphOn);if(!d){$('#pphN').textContent='0';return;}
+  const all=(await recsAll()).filter(r=>recIn(r,d));const pn=pageNo(d,curPage);const here=all.filter(r=>recPno(r)===String(pn));
+  $('#pphN').textContent=String(here.length);if(!pphOn)return;
+  const list=(pphAll?all:here).slice().sort((a,b)=>a.no-b.no);pphList=list;
+  $('#pphT').textContent=pphAll?`이 망도 사진 ${list.length}장`:`${pn}페이지 사진 ${list.length}장`;$('#pphAllBtn').textContent=pphAll?'이 페이지만':'이 망도 전체';
+  const card=(r,i)=>{const c=pphCap(r);return `<div class="pph-c${r.id===pphSel?' on':''}" data-i="${i}"><img src="${r.thumb||''}" alt=""><div>${esc(c.head)}</div>${c.sz?`<div class="n">${esc(c.sz)}</div>`:''}<div class="n">${esc(pad(r.no))}</div></div>`;};
+  let h='';if(!list.length)h=`<div class="pph-e">${pphAll?'이 망도에서 찍은 사진이 없습니다':'이 페이지에서 찍은 사진이 없습니다'}</div>`;
+  else if(!pphAll)h=`<div class="pph-l">${list.map(card).join('')}</div>`;
+  else{const order=d.pages.map((_,i)=>String(pageNo(d,i)));const gk=r=>recPno(r)||'페이지 미지정';const keys=[...new Set(list.map(gk))].sort((a,b)=>{const x=order.indexOf(a),y=order.indexOf(b);return (x<0?1e6:x)-(y<0?1e6:y)||ko(a,b);});
+    h=keys.map(k=>`<div class="pph-g">${esc(k===String(pn)?k+'페이지 (지금)':(order.includes(k)?k+'페이지':(k==='페이지 미지정'?k:k+'페이지 (숨김·삭제)')))}</div><div class="pph-l">${list.map((r,i)=>gk(r)===k?card(r,i):'').join('')}</div>`).join('');}
+  const body=$('#pphBody');const sig=h.length+'|'+list.map(r=>r.id+(r.thumb||'').length).join(',')+'|'+pphSel+pphAll+pn;if(body._sig===sig)return;body._sig=sig;body.innerHTML=h;
+  body.querySelectorAll('.pph-c').forEach(el=>el.onclick=()=>pphTap(+el.dataset.i));}
+async function pphTap(i){const r=pphList[i];if(!r)return;
+  if(pphSel===r.id){viewPhotos(pphList,i);return;}   /* 같은 사진 다시 누르면 크게 보기 */
+  pphSel=r.id;ulog('pphTap',{rid:r.id,mk:!!r.markId});
+  const m=r.markId?marks.find(x=>x.id===r.markId):null;
+  if(m&&m.page>=0&&m.page!==curPage){curPage=m.page;selMark=null;hideQMenu();await renderMap();}
+  else if(!m){const pg=curD.pages.findIndex((p,k)=>String(pageNo(curD,k))===String(recPno(r)));if(pg>=0&&pg!==curPage){curPage=pg;selMark=null;hideQMenu();await renderMap();}}
+  if(m&&m.page===curPage){selMark=m;const p=curD.pages[curPage],P=parts(m).flat().map(t=>[t[0]*p.w*mv.s+mv.tx,t[1]*p.h*mv.s+mv.ty]);const W=$('#mapWrap').clientWidth,H=$('#mapWrap').clientHeight;
+    if(P.length){const cx=P.reduce((a,t)=>a+t[0],0)/P.length,cy=P.reduce((a,t)=>a+t[1],0)/P.length;if(cx<20||cy<20||cx>W-20||cy>H-20){mv.tx+=W/2-cx;mv.ty+=H/2-cy;applyView();}}
+    drawMarks();toast(`${m.dmg?'#'+m.dmg+' ':''}${m.content||''} – 한 번 더 누르면 크게 보기`,1400);}
+  else{selMark=null;drawMarks();toast(m&&m.page===-1?'숨긴 페이지의 손상입니다':'연결된 손상 없음 – 한 번 더 누르면 크게 보기',1400);}
+  renderPph();}
 function toggleSide(){sideOn=!sideOn;LS.set(sideK(),sideOn);$('#v-map').classList.toggle('sideon',sideOn);sideKey='';renderSide();setTimeout(fitView,30);}
 async function thumbOf(d,i){const k='th_'+(d.pages[i].tk||d.id+'_'+i);if(thumbUrls[k])return thumbUrls[k];let b=await dbGet('photos',k);
   if(!b){const src=await pageSrc(d,i);if(!src)return '';const im=await new Promise((res,rej)=>{const x=new Image();x.onload=()=>res(x);x.onerror=rej;x.src=src;});
@@ -1406,7 +1451,7 @@ function markLabel(m){if(m.group&&!isGrp(m))return m.n?m.n+'ea':'';   /* v1.37: 
   const c=m.content&&m.content!=='균열'?m.content.replace('(0.3㎜미만)','').replace('(0.3㎜이상)','')+' ':'';
   return `${m.dmg?'#'+m.dmg+' ':''}${t}${c}${sizeStr(m)}`.trim();}
 function markLabel2(m){const n=nosLabel(m.photoNos);return n?'📷'+n:'';}
-function drawMarks(){try{if(live.on()&&(!G||G.k!=='draw'))live.clear();}catch(_){}const d=curDrawing();if(!d)return;const p=d.pages[curPage];const W=p.w,H=p.h,sz=Math.max(10,W/220);
+function drawMarks(){try{if(live.on()&&(!G||G.k!=='draw'))live.clear();}catch(_){}const d=curDrawing();if(!d)return;if(!G||G.k!=='mmove')pphKick();const p=d.pages[curPage];const W=p.w,H=p.h,sz=Math.max(10,W/220);
   let h='<defs>'+Object.entries(MK_COLOR).map(([t,c])=>`<pattern id="ht-${MK_KEY[t]}" patternUnits="userSpaceOnUse" width="${sz}" height="${sz}" patternTransform="rotate(45)"><rect width="${sz}" height="${sz}" fill="${c}" fill-opacity="0.10"/><line x1="0" y1="0" x2="0" y2="${sz}" stroke="${c}" stroke-width="${sz/5}" stroke-opacity="0.75"/></pattern>`).join('')+'</defs>';
   const one=(m,temp)=>{const c=MK_COLOR[m.type]||MK_COLOR.금회;const pts=m.pts.map(q=>[q[0]*W,q[1]*H]);const ps=pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
     const sel=selMark&&(selMark.id===m.id||(m.gid&&selMark.id===m.gid));const sw=(PEN_W[m.pw]||3.5)*(m.hl?3:1)+(sel?2:0);const op=m.hl?' stroke-opacity=".38"':'';const dash=m.type==='삭제'?' stroke-dasharray="7 5"':'';let x='';
@@ -1510,10 +1555,28 @@ const SMALL=72;   /* 화면상 이 크기(px, 약 11mm)보다 작은 획 = 글�
 const penMode=()=>settings.penMode==='on'||(settings.penMode!=='off'&&settings.penSeen);
 function cancelLP(){clearTimeout(lpTimer);lpTimer=null;}
 function startLP(q){cancelLP();lpTimer=setTimeout(()=>{lpTimer=null;if(!G||G.k==='pinch')return;if(G.k==='draw'&&G.maxd>8)return;if(G.k==='pan'&&G.moved)return;
+  const mm=movableAt(q);if(mm){const pen=G&&G.pen;if(G&&G.k==='draw')live.clear();G=mmStart(mm,q,pen);return;}   /* v1.42: 신규 손상 위 길게 누르기 = 옮기기 */
   G=null;tmpPts=null;drawMarks();openMenuAt(q);},550);}
+/* ---------- v1.42 손상 옮기기: 앱에서 그린 손상(인쇄 라벨 손상 제외)을 길게 눌러 끌기 ---------- */
+function movableAt(q){const m=hitMark(q);if(!m||m.src==='pdf'||m.isNew)return null;return m;}
+function mmStart(m,q,pen){const grp=m.group?gMem(m):[];const all=[m,...grp];hideQMenu();selMark=m;tmpPts=null;
+  try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}
+  const G1={k:'mmove',m,all,before:all.map(clone),orig:all.map(x=>({pts:x.pts&&x.pts.map(t=>t.slice()),parts:x.parts&&x.parts.map(a=>a.map(t=>t.slice()))})),start:q,last:q,moved:false,pen,raf:0};
+  drawMarks();toast('손상 옮기기 – 끌어서 놓으세요',1200);return G1;}
+function mmDrag(G1,q){const p=curD.pages[curPage];G1.last=q;if(Math.hypot(q.x-G1.start.x,q.y-G1.start.y)>3)G1.moved=true;
+  const dx=(q.x-G1.start.x)/(p.w*mv.s),dy=(q.y-G1.start.y)/(p.h*mv.s);const mvp=t=>{const r=t.slice();r[0]=t[0]+dx;r[1]=t[1]+dy;return r;};
+  G1.all.forEach((x,i)=>{const o=G1.orig[i];if(o.pts)x.pts=o.pts.map(mvp);if(o.parts)x.parts=o.parts.map(a=>a.map(mvp));});
+  if(!G1.raf)G1.raf=requestAnimationFrame(()=>{G1.raf=0;drawMarks();});}
+async function mmEnd(G1){if(G1.raf){cancelAnimationFrame(G1.raf);G1.raf=0;}
+  if(!G1.moved){G1.all.forEach((x,i)=>{const o=G1.orig[i];if(o.pts)x.pts=o.pts;if(o.parts)x.parts=o.parts;});selMark=G1.m;drawMarks();openMarkMenu(G1.m,G1.start);return;}
+  pushUndo({op:'move',objs:G1.before});const t=nowStr();
+  for(const x of G1.all){x.updated=t;await dbPut('marks',x);}
+  ulog('move',{id:G1.m.id,n:G1.all.length,sh:G1.m.shape});selMark=G1.m;drawMarks();toast('옮김 (되돌리기 가능)',1000);}
+function mmCancel(G1){G1.all.forEach((x,i)=>{const o=G1.orig[i];if(o.pts)x.pts=o.pts;if(o.parts)x.parts=o.parts;});drawMarks();}
 wrap.addEventListener('pointerdown',e=>{if(!curD)return;const isPen=e.pointerType==='pen';
   if(isPen&&!settings.penSeen){settings.penSeen=true;LS.set('settings',settings);if(settings.penMode!=='off')toast('펜 감지: 펜=그리기·글씨, 손가락=이동·확대·페이지 넘김',3500);}
   if(!isPen&&penDown)return; /* 펜 사용 중 손바닥 무시 */
+  if(G&&G.k==='mmove')return; /* v1.42 옮기는 중에는 다른 손가락 무시 */
   if(tblSel&&!ptrs.size){const q0=wp(e),hit=tblGrab(q0,isPen);if(hit){try{wrap.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,q0);if(isPen)penDown=true;$('#qmenu').classList.remove('on');G=hit;return;}}
   try{wrap.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,wp(e));kpClose();hideQMenu();clearTimeout(amTimer);amTimer=null;
   if(isPen){penDown=true;ptrs.clear();ptrs.set(e.pointerId,wp(e));}
@@ -1529,6 +1592,7 @@ wrap.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.se
   if(G.k==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const ns=clamp(G.s0*dist(a,b)/G.d0,mv.fit*0.5,mv.fit*25);const m=mid(a,b);
     const px=(G.m0.x-G.t0.x)/G.s0,py=(G.m0.y-G.t0.y)/G.s0;mv.s=ns;mv.tx=m.x-px*ns;mv.ty=m.y-py*ns;applyView();}
   else if(G.k==='tmove'||G.k==='tres')tblDrag(G,wp(e));
+  else if(G.k==='mmove')mmDrag(G,wp(e));
   else if(G.k==='pan'){const q=wp(e),dx=q.x-G.start.x,dy=q.y-G.start.y;if(Math.hypot(dx,dy)>8){G.moved=true;cancelLP();}if(G.moved){mv.tx=G.t0.x+dx;mv.ty=G.t0.y+dy;applyView();}}
   else if(G.k==='erase'){const q=wp(e);G.maxd=Math.max(G.maxd,dist(q,G.start));if(dist(q,G.last)>=3){const L=G.last,n=Math.ceil(dist(q,L)/5);
     for(let i=1;i<=n;i++)eraseAt({x:L.x+(q.x-L.x)*i/n,y:L.y+(q.y-L.y)*i/n},G);G.pts.push(toPage(q));G.last=q;tmpPts=G.pts;drawMarks();}}
@@ -1546,6 +1610,7 @@ async function endPtr(e){if(e.pointerType==='pen')penDown=false;if(!ptrs.has(e.p
   if(G.k==='pinch'){if(ptrs.size===1){const r=[...ptrs.values()][0];G={k:'pan',start:r,t0:{x:mv.tx,y:mv.ty},moved:true};}else G=null;return;}
   if(ptrs.size>0)return;cancelLP();const g=G;G=null;tmpPts=null;if(g.k==='draw')setTimeout(()=>{if(!G||G.k!=='draw')live.clear();},1500);
   if(g.k==='tmove'||g.k==='tres'){tblDragEnd(g);return;}
+  if(g.k==='mmove'){await mmEnd(g);return;}
   if(g.k==='pan'){if(!g.moved){const th=tblAt(g.start);if(th&&!g.pen){tblMenu(th.t);return;}onMapTap(g.start,g.canPoint,g.pen);return;}
     const dx=q.x-g.start.x,dy=q.y-g.start.y,d=curD,p=d&&d.pages[curPage];
     if(p&&!g.pen&&Math.abs(dx)>90&&Math.abs(dx)>Math.abs(dy)*1.8&&Date.now()-g.t<700){const W=wrap.clientWidth,pw=p.w*mv.s;
@@ -1651,7 +1716,7 @@ async function tryJoin(g,pts){const p=curD.pages[curPage],type=PEN_TYPE[g.col]||
   last.pts=merged;last.ts=now;if(isClosed(ms)){last.shape='area';last.content='';last.pts=snapRect(merged.map(t=>[t[0]*p.w,t[1]*p.h])).map(t=>[+(t[0]/p.w).toFixed(5),+(t[1]/p.h).toFixed(5)]);toast('영역(단면손상)으로 인식',1200);}
   await saveMarkObj(last);return last;}
 wrap.addEventListener('pointerup',endPtr);
-wrap.addEventListener('pointercancel',e=>{if(e.pointerType==='pen')penDown=false;cancelLP();ptrs.delete(e.pointerId);if(!ptrs.size){G=null;tmpPts=null;live.clear();drawMarks();}});
+wrap.addEventListener('pointercancel',e=>{if(e.pointerType==='pen')penDown=false;cancelLP();ptrs.delete(e.pointerId);if(!ptrs.size){if(G&&G.k==='mmove')mmCancel(G);G=null;tmpPts=null;live.clear();drawMarks();}});
 wrap.addEventListener('wheel',e=>{if(!curDrawing())return;e.preventDefault();const q=wp(e),f=e.deltaY<0?1.15:1/1.15;const ns=clamp(mv.s*f,mv.fit*0.5,mv.fit*25);
   const px=(q.x-mv.tx)/mv.s,py=(q.y-mv.ty)/mv.s;mv.s=ns;mv.tx=q.x-px*ns;mv.ty=q.y-py*ns;applyView();},{passive:false});
 wrap.addEventListener('contextmenu',e=>e.preventDefault());
